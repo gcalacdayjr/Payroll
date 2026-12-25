@@ -33,6 +33,24 @@ export const MIGRATIONS = [
       role TEXT NOT NULL CHECK (role IN ('admin','hr','employee')), employee_id TEXT,
       active INTEGER NOT NULL DEFAULT 1, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)`,
     `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL)`
+  ],
+  [
+    `CREATE TABLE IF NOT EXISTS companies (id TEXT PRIMARY KEY, name TEXT NOT NULL)`,
+    `INSERT OR IGNORE INTO companies (id, name) VALUES ('c1', 'My Company')`,
+    `ALTER TABLE employees ADD COLUMN company_id TEXT NOT NULL DEFAULT 'c1'`,
+    `ALTER TABLE attendance ADD COLUMN company_id TEXT NOT NULL DEFAULT 'c1'`,
+    `CREATE TABLE users_new (username TEXT PRIMARY KEY, hash TEXT NOT NULL, role TEXT NOT NULL, employee_id TEXT,
+      active INTEGER NOT NULL DEFAULT 1, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0,
+      company_id TEXT NOT NULL DEFAULT 'c1')`,
+    `INSERT INTO users_new (username, hash, role, employee_id, active, fails, locked_until)
+      SELECT username, hash, role, employee_id, active, fails, locked_until FROM users`,
+    `DROP TABLE users`,
+    `ALTER TABLE users_new RENAME TO users`,
+    `CREATE TABLE org_items (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, type TEXT NOT NULL, name TEXT NOT NULL,
+      details TEXT NOT NULL DEFAULT '', UNIQUE (company_id, type, name))`,
+    `CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL, at TEXT NOT NULL,
+      username TEXT NOT NULL, action TEXT NOT NULL, record_id TEXT, detail TEXT)`,
+    `CREATE INDEX audit_company ON audit_log (company_id, id)`
   ]
 ];
 

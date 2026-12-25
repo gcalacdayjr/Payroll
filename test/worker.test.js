@@ -74,3 +74,14 @@ test('changing a password needs the current one', async () => {
   assert.equal((await post('password', { proof, next }, admin)).status, 200);
   assert.equal((await post('login', { username: 'boss', proof: next })).status, 200);
 });
+test('companies cannot see or change each other', async () => {
+  const p = 'c'.repeat(64);
+  await post('setup', { key: 'test-key', username: 'other', proof: p, company: 'Other Co' });
+  const { token } = await (await post('login', { username: 'other', proof: p })).json();
+  const get = path => worker.fetch(new Request('https://x/api/' + path, { headers: { Authorization: 'Bearer ' + token } }), env);
+  assert.deepEqual(await (await get('employees')).json(), []);
+  assert.deepEqual(await (await get('attendance')).json(), []);
+  assert.equal((await put({ ...emp, rate_centavos: 1 }, token)).status, 403);
+  assert.equal((await post('users', { username: 'staff', proof: p, role: 'hr', active: true }, token)).status, 409);
+  assert.equal((await post('users', { username: 'spy', proof: p, role: 'employee', employee_id: 'a', active: true }, token)).status, 400);
+});

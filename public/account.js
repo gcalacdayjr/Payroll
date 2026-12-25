@@ -1,7 +1,9 @@
 const session = () => JSON.parse(localStorage.getItem('session') || 'null');
 const key = () => session()?.token;
-const VIEWS = { admin: ['employees', 'attendance', 'users', 'profile'], hr: ['employees', 'attendance', 'users', 'profile'], employee: ['me', 'profile'] };
-const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', profile: 'My Profile' };
+const VIEWS = { admin: ['employees', 'attendance', 'users', 'company', 'profile'], hr: ['employees', 'attendance', 'users', 'company', 'profile'],
+  payroll: ['employees', 'attendance', 'company', 'profile'], approver: ['employees', 'attendance', 'profile'],
+  manager: ['attendance', 'profile'], timekeeper: ['attendance', 'profile'], employee: ['me', 'profile'] };
+const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', company: 'Company', profile: 'My Profile' };
 
 function view(name) {
   $('title').textContent = TABS[name];
@@ -11,6 +13,11 @@ function view(name) {
     $('tab-' + t).hidden = !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
+  if (name === 'company') loadCompany();
+  const role = session()?.role;
+  $('add').hidden = $('edit').querySelector('.primary').hidden = !['admin', 'hr', 'payroll'].includes(role);
+  $('days').inert = !['admin', 'hr', 'timekeeper', 'manager'].includes(role);
+  if (role !== 'employee') loadLists();
 }
 function show() {
   const s = session();
@@ -20,7 +27,7 @@ function show() {
   if (s) {
     $('avatar').textContent = $('big-avatar').textContent = s.username.slice(0, 2).toUpperCase();
     $('my-user').textContent = `@${s.username} (${s.role})`;
-    document.querySelector('.stats').hidden = s.role === 'employee';
+    document.querySelector('.stats').hidden = ['employee', 'manager', 'timekeeper'].includes(s.role);
   }
   if (s) view(VIEWS[s.role][0]);
 }
@@ -49,7 +56,7 @@ $('login').onsubmit = async ev => {
     const p = await proof(username, password);
     if ($('setup-key').value) {
       if (password.length < 10) throw new Error('Use at least 10 characters');
-      await call('setup', { key: $('setup-key').value, username, proof: p });
+      await call('setup', { key: $('setup-key').value, username, proof: p, company: $('company-name').value });
     }
     const s = await call('login', { username, proof: p });
     const owner = localStorage.getItem('owner');
@@ -81,7 +88,7 @@ async function loadUsers() {
   const select = $('user').elements.employee_id;
   select.replaceChildren(new Option('none', ''), ...(await all('employees')).map(e => new Option(e.name, e.id)));
   const admin = session().role === 'admin';
-  $('user').elements.role.replaceChildren(...(admin ? ['employee', 'hr', 'admin'] : ['employee']).map(r => new Option(r)));
+  $('user').elements.role.replaceChildren(...(admin ? ['employee', 'hr', 'payroll', 'approver', 'manager', 'timekeeper', 'admin'] : ['employee']).map(r => new Option(r)));
   try {
     $('accounts').replaceChildren(...(await call('users')).map(u => {
       const b = document.createElement('button');
@@ -145,3 +152,32 @@ $('ios-hint').hidden = !/iphone|ipad/i.test(navigator.userAgent) || navigator.st
 const setupMode = () => { $('setup-row').hidden = location.hash !== '#setup'; $('setup-key').value = ''; };
 addEventListener('hashchange', setupMode);
 setupMode();
+
+const item = text => Object.assign(document.createElement('li'), { textContent: text });
+async function loadLists() {
+  try {
+    const org = await call('org');
+    for (const type of ['department', 'cost_center', 'pay_group'])
+      $('list-' + type).replaceChildren(...org.filter(o => o.type === type).map(o => new Option(o.name)));
+  } catch { /* offline: the fields still accept typing */ }
+}
+async function loadCompany() {
+  const canSeeLog = ['admin', 'payroll'].includes(session().role);
+  $('audit-box').hidden = !canSeeLog;
+  try {
+    $('org-list').replaceChildren(...(await call('org')).map(o => item(`${o.type.replace('_', ' ')}: ${o.name} ${o.details}`)));
+    if (!canSeeLog) return;
+    const names = Object.fromEntries((await all('employees')).map(e => [e.id, e.name]));
+    $('audit').replaceChildren(...(await call('audit')).map(a => item(
+      `${new Date(a.at).toLocaleString('en-PH')} · ${a.username} · ${a.action} ${names[a.record_id] ?? a.record_id} · ${a.detail}`)));
+  } catch { $('org-list').replaceChildren(item('Connect to the internet to view company settings.')); }
+}
+$('org').onsubmit = async ev => {
+  ev.preventDefault();
+  try {
+    await call('org', Object.fromEntries(new FormData(ev.target)));
+    ev.target.reset();
+    await loadCompany();
+    render('Saved');
+  } catch (err) { render(err.message); }
+};

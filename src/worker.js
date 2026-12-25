@@ -1,5 +1,6 @@
 import { ensureSchema } from './schema.js';
 import { authRoutes, currentUser } from './auth.js';
+import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -8,14 +9,14 @@ const count = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n
 const TABLES = {
   employees: {
     fields: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active', 'profile'],
-    list: 'SELECT * FROM employees',
+    list: 'SELECT * FROM employees WHERE company_id = ?',
     valid: e => e.employee_no && e.name && ['monthly', 'daily', 'hourly'].includes(e.pay_type) &&
       count(e.rate_centavos) &&
       (e.profile === undefined || (typeof e.profile === 'string' && e.profile.length <= 20000))
   },
   attendance: {
     fields: ['employee_id', 'work_date', 'status', 'late_minutes', 'ot_minutes'],
-    list: "SELECT * FROM attendance WHERE work_date >= date('now', '-62 days')",
+    list: "SELECT * FROM attendance WHERE company_id = ? AND work_date >= date('now', '-62 days')",
     valid: a => a.id === `${a.employee_id}_${a.work_date}` && /^\d{4}-\d\d-\d\d$/.test(a.work_date) &&
       ['present', 'absent', 'leave', 'restday'].includes(a.status) &&
       count(a.late_minutes, 1440) && count(a.ot_minutes, 1440)
@@ -31,22 +32,32 @@ export default {
     if (['setup', 'login', 'logout', 'users', 'password'].includes(name)) return authRoutes(name, req, env, json);
     const user = await currentUser(req, env.DB);
     if (!user) return json({ error: 'Please sign in again' }, 401);
+    if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
 
+    const company = user.company_id;
     if (req.method === 'GET') {
-      if (user.role !== 'employee') return json((await env.DB.prepare(list).all()).results);
-      const own = name === 'employees' ? 'id' : 'employee_id';
-      return json((await env.DB.prepare(`SELECT * FROM (${list}) WHERE ${own} = ?`).bind(user.employee_id).all()).results);
+      let { results } = await env.DB.prepare(list).bind(company).all();
+      if (user.role === 'employee') {
+        const own = name === 'employees' ? 'id' : 'employee_id';
+        results = results.filter(x => x[own] === user.employee_id);
+      }
+      // Attendance-only roles never receive pay or personal details.
+      if (name === 'employees' && ['manager', 'timekeeper'].includes(user.role))
+        results = results.map(({ id, employee_no, name, active, rev }) => ({ id, employee_no, name, active, rev }));
+      return json(results);
     }
-    if (user.role === 'employee') return json({ error: 'Not allowed' }, 403);
+    if (!(name === 'employees' ? EDIT_EMPLOYEES : EDIT_ATTENDANCE).includes(user.role)) return json({ error: 'Not allowed' }, 403);
     if (req.method !== 'PUT') return json({ error: 'Method not allowed' }, 405);
 
     const r = await req.json().catch(() => null);
     if (!r || !r.id || !valid(r)) return json({ error: 'Invalid record' }, 400);
     if (name === 'employees') r.active = r.active ? 1 : 0;
 
-    const find = () => env.DB.prepare(`SELECT * FROM ${name} WHERE id = ?`).bind(r.id).first();
+    if (name === 'attendance' && !await env.DB.prepare('SELECT 1 AS x FROM employees WHERE id = ? AND company_id = ?')
+      .bind(r.employee_id, company).first()) return json({ error: 'Employee not found' }, 400);
+    const find = () => env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND company_id = ?`).bind(r.id, company).first();
     const old = await find();
     // Older app versions send no profile; keep the stored one.
     if (name === 'employees') r.profile ??= old?.profile ?? '{}';
@@ -57,11 +68,17 @@ export default {
     const now = new Date().toISOString();
     const res = old
       ? await env.DB.prepare(`UPDATE ${name} SET ${fields.map(k => k + ' = ?').join(', ')},
-          rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?`)
-          .bind(...values, now, r.id, r.base_rev ?? 0).run()
-      : await env.DB.prepare(`INSERT OR IGNORE INTO ${name} (id, ${fields.join(', ')}, updated_at)
-          VALUES (?, ${fields.map(() => '?').join(', ')}, ?)`).bind(r.id, ...values, now).run();
+          rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ? AND company_id = ?`)
+          .bind(...values, now, r.id, r.base_rev ?? 0, company).run()
+      : await env.DB.prepare(`INSERT OR IGNORE INTO ${name} (id, ${fields.join(', ')}, updated_at, company_id)
+          VALUES (?, ${fields.map(() => '?').join(', ')}, ?, ?)`).bind(r.id, ...values, now, company).run();
     const saved = await find();
+    if (!saved) return json({ error: 'Not allowed' }, 403);
+    if (res.meta.changes) {
+      const changed = Object.fromEntries(fields.filter(k => old?.[k] !== r[k])
+        .map(k => [k, k === 'profile' ? 'updated' : [old?.[k] ?? null, r[k]]]));
+      await log(env.DB, user, name, r.id, JSON.stringify(changed));
+    }
     return res.meta.changes ? json(saved) : json({ error: 'conflict', server: saved }, 409);
   }
 };

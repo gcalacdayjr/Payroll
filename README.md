@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.7.1
+**Version:** 0.8.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -45,7 +45,7 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 ## Features
 | # | Feature | Status |
 |---|---|---|
-| 1 | Login and user roles | Built: admin, HR, employee. 30-day sessions; 5 wrong passwords lock for 15 minutes. Sign-in uses username and password. `ACCESS_KEY` is asked only at `/#setup`, to create or recover an admin |
+| 1 | Login and user roles | Built: admin, HR, payroll master, approver (view only until approvals exist), manager, timekeeper, employee. 30-day sessions; 5 wrong passwords lock for 15 minutes. Sign-in uses username and password. `ACCESS_KEY` is asked only at `/#setup`, to create or recover an admin |
 | 2 | Employee records, pay rates and 201 file | Built; 201 screen untested. Documents are a checklist, no file uploads |
 | 3 | Attendance, leave, overtime, holidays | Daily sheet built, UI untested; no holidays or leave balances. Server sends the last 62 days |
 | 4 | Payroll run: gross pay, deductions, net pay | Planned |
@@ -77,7 +77,12 @@ Mobile-app look: blue accent, top bar with logo and avatar, bottom icon tabs, ro
 ## Roadmap
 Phases and blueprint conflicts: `docs/ROADMAP.md`. Payroll rates go in effective-dated tables.
 
+## Companies
+Several companies share one database; every row has `company_id` and every query must filter by it. Create a company and its admin at `/#setup`. Usernames are unique across companies.
+
 ## Gaps and open questions
+- [ ] Managers see all employees, not only their department
+- [ ] Company setup items cannot be renamed or deleted
 - [ ] 201 files hold sensitive data: saved data on devices is not encrypted
 - [ ] Scanned document storage (D1 rows are limited to 2 MB)
 - [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
@@ -109,3 +114,4 @@ See `CLAUDE.md`.
 - 0.6.0: Accounts and roles, mobile layout, installable on Android and iOS
 - 0.7.0: New interface style, Profile page, change password
 - 0.7.1: Access key removed from the normal sign-in screen
+- 0.8.0: Phase 1: companies, company setup, bank details, more roles, audit log and pay history

@@ -8,6 +8,7 @@ Read other README sections only when needed.
 |---|---|
 | `src/worker.js` | API: GET and PUT `/api/employees`, `/api/attendance` |
 | `src/schema.js` | D1 tables and changes, applied automatically |
+| `src/company.js` | Company setup, audit log, edit permissions |
 | `src/auth.js` | Accounts, sessions, roles |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |

@@ -6,7 +6,9 @@ const PROFILE = {
   'Personal': { birth_date: 'date', sex: ['female', 'male'], civil_status: ['single', 'married', 'widowed', 'separated'],
     mobile: 'tel', email: 'email', address: 'text' },
   'Employment': { date_hired: 'date', position: 'text', department: 'text',
+    cost_center: 'text', pay_group: 'text',
     employment_status: ['probationary', 'regular', 'project', 'fixed-term', 'separated'], date_separated: 'date' },
+  'Bank': { bank_name: 'text', account_name: 'text', account_no: 'text' },
   'Government numbers': { sss_no: 'text', philhealth_no: 'text', pagibig_no: 'text', tin: 'text' },
   'Emergency contact': { emergency_name: 'text', emergency_relationship: 'text', emergency_phone: 'tel' },
   'Documents on file': { resume: 'checkbox', contract: 'checkbox', birth_certificate: 'checkbox',
@@ -21,6 +23,10 @@ for (const [title, fields] of Object.entries(PROFILE)) {
     const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
     if (Array.isArray(type)) el.append(new Option('not set', ''), ...type.map(v => new Option(v)));
     else el.type = type;
+    if (['department', 'cost_center', 'pay_group'].includes(k)) {
+      el.setAttribute('list', 'list-' + k);
+      box.append(Object.assign(document.createElement('datalist'), { id: 'list-' + k }));
+    }
     const label = document.createElement('label');
     const text = LABELS[k] ?? k[0].toUpperCase() + k.slice(1).replaceAll('_', ' ');
     if (type === 'checkbox') { label.className = 'check'; label.append(el, text); }

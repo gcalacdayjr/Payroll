@@ -73,6 +73,11 @@
   #accounts li, #my-days li { @apply py-2; }
   #me { @apply mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4; }
   #me dt { @apply text-muted first-letter:uppercase; }
+  .panel { @apply mb-4 grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2; }
+  .list { @apply mb-4 divide-y divide-line rounded-2xl border border-line bg-surface px-4 break-words empty:hidden; }
+  .list li { @apply py-2; }
+  #setup-row { @apply grid gap-4; }
+  #setup-row[hidden] { display: none; }
   @media (width < 40rem) {
     thead { display: none; }
     table, tbody, tr, td { display: block; }
