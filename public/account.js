@@ -63,6 +63,7 @@ $('login').onsubmit = async ev => {
     localStorage.setItem('session', JSON.stringify(s));
     localStorage.removeItem('key');
     $('login').reset();
+    if (location.hash === '#setup') location.hash = '';
     show();
     sync();
   } catch (err) { render(err.message); }
@@ -139,3 +140,8 @@ addEventListener('beforeinstallprompt', ev => {
   $('install').onclick = () => { ev.prompt(); $('install').hidden = true; };
 });
 $('ios-hint').hidden = !/iphone|ipad/i.test(navigator.userAgent) || navigator.standalone;
+
+// The access key field appears only at the address ending in #setup (first admin or recovery).
+const setupMode = () => { $('setup-row').hidden = location.hash !== '#setup'; $('setup-key').value = ''; };
+addEventListener('hashchange', setupMode);
+setupMode();

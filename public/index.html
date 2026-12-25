@@ -14,8 +14,7 @@
     <h2>Sign in</h2>
     <label>Username <input id="username" autocomplete="username" autocapitalize="none" required></label>
     <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
-    <details><summary>First-time admin setup or recovery</summary>
-      <label>Access key <input id="setup-key" type="password"></label></details>
+    <label id="setup-row" hidden>Access key (admin setup only) <input id="setup-key" type="password"></label>
     <button class="primary">Sign in</button>
     <p id="ios-hint" hidden>To install on iPhone or iPad: in Safari, tap Share, then Add to Home Screen.</p>
   </form>

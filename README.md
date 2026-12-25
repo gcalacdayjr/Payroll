@@ -11,7 +11,7 @@ Philippine Payroll web app.
 7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 8. Style with Tailwind in `src/styles.css`, then run `npm run css` and commit `public/style.css`.
 
-**Version:** 0.7.0
+**Version:** 0.7.1
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -43,7 +43,7 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 ## Features
 | # | Feature | Status |
 |---|---|---|
-| 1 | Login and user roles | Built: admin, HR, employee. 30-day sessions; 5 wrong passwords lock for 15 minutes. `ACCESS_KEY` only creates or recovers admins |
+| 1 | Login and user roles | Built: admin, HR, employee. 30-day sessions; 5 wrong passwords lock for 15 minutes. Sign-in uses username and password. `ACCESS_KEY` is asked only at `/#setup`, to create or recover an admin |
 | 2 | Employee records, pay rates and 201 file | Built; 201 screen untested. Documents are a checklist, no file uploads |
 | 3 | Attendance, leave, overtime, holidays | Daily sheet built, UI untested; no holidays or leave balances. Server sends the last 62 days |
 | 4 | Payroll run: gross pay, deductions, net pay | Planned |
@@ -103,3 +103,4 @@ See `CLAUDE.md`.
 - 0.5.0: Tailwind CSS
 - 0.6.0: Accounts and roles, mobile layout, installable on Android and iOS
 - 0.7.0: New interface style, Profile page, change password
+- 0.7.1: Access key removed from the normal sign-in screen
