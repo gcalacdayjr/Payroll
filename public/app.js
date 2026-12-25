@@ -2,6 +2,41 @@ const $ = id => document.getElementById(id);
 const form = $('edit');
 const STORES = ['employees', 'attendance'];
 let db, editing = null, syncing = false, again = false, reloadWaiting = false;
+const PROFILE = {
+  'Personal': { birth_date: 'date', sex: ['female', 'male'], civil_status: ['single', 'married', 'widowed', 'separated'],
+    mobile: 'tel', email: 'email', address: 'text' },
+  'Employment': { date_hired: 'date', position: 'text', department: 'text',
+    employment_status: ['probationary', 'regular', 'project', 'fixed-term', 'separated'], date_separated: 'date' },
+  'Government numbers': { sss_no: 'text', philhealth_no: 'text', pagibig_no: 'text', tin: 'text' },
+  'Emergency contact': { emergency_name: 'text', emergency_relationship: 'text', emergency_phone: 'tel' },
+  'Documents on file': { resume: 'checkbox', contract: 'checkbox', birth_certificate: 'checkbox',
+    nbi_clearance: 'checkbox', medical_result: 'checkbox', diploma_or_records: 'checkbox', remarks: 'text' }
+};
+const LABELS = { sss_no: 'SSS no.', philhealth_no: 'PhilHealth no.', pagibig_no: 'Pag-IBIG no.', tin: 'TIN', nbi_clearance: 'NBI clearance' };
+const profileInputs = {};
+for (const [title, fields] of Object.entries(PROFILE)) {
+  const box = document.createElement('details');
+  box.append(Object.assign(document.createElement('summary'), { textContent: title }));
+  for (const [k, type] of Object.entries(fields)) {
+    const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
+    if (Array.isArray(type)) el.append(new Option('not set', ''), ...type.map(v => new Option(v)));
+    else el.type = type;
+    const label = document.createElement('label');
+    const text = LABELS[k] ?? k[0].toUpperCase() + k.slice(1).replaceAll('_', ' ');
+    if (type === 'checkbox') { label.className = 'check'; label.append(el, text); }
+    else label.append(text, el);
+    box.append(label);
+    profileInputs[k] = el;
+  }
+  $('profile').append(box);
+}
+const readProfile = () => JSON.stringify(Object.fromEntries(Object.entries(profileInputs)
+  .map(([k, el]) => [k, el.type === 'checkbox' ? el.checked : el.value.trim()]).filter(([, v]) => v)));
+function fillProfile(json) {
+  const data = JSON.parse(json || '{}');
+  for (const [k, el] of Object.entries(profileInputs))
+    if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
+}
 const key = () => localStorage.getItem('key');
 
 const open = () => new Promise((ok, no) => {
@@ -151,6 +186,7 @@ function edit(e) {
   for (const k of ['employee_no', 'name', 'pay_type']) form[k].value = e[k];
   form.rate.value = e.rate_centavos / 100;
   form.active.checked = !!e.active;
+  fillProfile(e.profile);
   form.name.focus();
 }
 
@@ -161,7 +197,7 @@ form.onsubmit = async ev => {
     id: editing || crypto.randomUUID(),
     employee_no: form.employee_no.value.trim(), name: form.elements.name.value.trim(),
     pay_type: form.pay_type.value, rate_centavos: Math.round(Number(form.rate.value) * 100),
-    active: form.active.checked ? 1 : 0,
+    active: form.active.checked ? 1 : 0, profile: readProfile(),
     base_rev: old?.base_rev ?? 0, conflict: old?.conflict ?? null,
     dirty: true, stamp: crypto.randomUUID()
   });
@@ -205,7 +241,7 @@ for (const tab of ['employees', 'attendance']) $('tab-' + tab).onclick = () => {
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadWorker) return;
-    const typing = form.employee_no.value || form.elements.name.value || form.rate.value;
+    const typing = form.employee_no.value || form.elements.name.value || form.rate.value || readProfile() !== '{}';
     if (typing) reloadWaiting = true; else location.reload();
   });
   const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });

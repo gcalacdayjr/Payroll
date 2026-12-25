@@ -6,10 +6,11 @@ const count = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n
 
 const TABLES = {
   employees: {
-    fields: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active'],
+    fields: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active', 'profile'],
     list: 'SELECT * FROM employees',
     valid: e => e.employee_no && e.name && ['monthly', 'daily', 'hourly'].includes(e.pay_type) &&
-      count(e.rate_centavos)
+      count(e.rate_centavos) &&
+      (e.profile === undefined || (typeof e.profile === 'string' && e.profile.length <= 20000))
   },
   attendance: {
     fields: ['employee_id', 'work_date', 'status', 'late_minutes', 'ot_minutes'],
@@ -40,6 +41,8 @@ export default {
 
     const find = () => env.DB.prepare(`SELECT * FROM ${name} WHERE id = ?`).bind(r.id).first();
     const old = await find();
+    // Older app versions send no profile; keep the stored one.
+    if (name === 'employees') r.profile ??= old?.profile ?? '{}';
     // A repeated upload of the same data succeeds without a second write.
     if (old && fields.every(k => old[k] === r[k])) return json(old);
 

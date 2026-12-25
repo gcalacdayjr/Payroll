@@ -10,7 +10,7 @@ Philippine Payroll web app.
 6. Never commit real employee data or secrets.
 7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 
-**Version:** 0.2.1
+**Version:** 0.3.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -43,7 +43,7 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 | # | Feature | Status |
 |---|---|---|
 | 1 | Login and user roles | Partial: one shared access key, no roles |
-| 2 | Employee records and pay rates | Built, working in production |
+| 2 | Employee records, pay rates and 201 file | Built; 201 screen untested. Documents are a checklist, no file uploads |
 | 3 | Attendance, leave, overtime, holidays | Daily sheet built, UI untested; no holidays or leave balances. Server sends the last 62 days |
 | 4 | Payroll run: gross pay, deductions, net pay | Planned |
 | 5 | SSS, PhilHealth, Pag-IBIG, withholding tax | Planned |
@@ -69,6 +69,8 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 - Database changes are entries in `src/schema.js`, applied by the Worker.
 
 ## Gaps and open questions
+- [ ] 201 files hold sensitive data: add user logins and roles before entering real records
+- [ ] Scanned document storage (D1 rows are limited to 2 MB)
 - [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
 - [ ] Number of employees, pay frequency, pay types (monthly, daily, hourly)
 - [ ] Number of users, devices and companies
@@ -92,3 +94,4 @@ See `CLAUDE.md`.
 - 0.1.0: Employee records, access key, offline sync, auto-update
 - 0.2.0: Daily attendance. Attendance tables
 - 0.2.1: The Worker creates and updates D1 tables itself
+- 0.3.0: Employee 201 file

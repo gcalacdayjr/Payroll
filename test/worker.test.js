@@ -44,3 +44,10 @@ test('saves attendance and rejects a mismatched id', async () => {
   assert.equal((await send(rec)).status, 200);
   assert.equal((await send({ ...rec, id: 'wrong' })).status, 400);
 });
+test('keeps the 201 profile when an older app omits it', async () => {
+  const profile = JSON.stringify({ position: 'Clerk' });
+  const base = { ...emp, id: 'b' };
+  await put({ ...base, profile });
+  const saved = await (await put({ ...base, rate_centavos: 55000, base_rev: 1 })).json();
+  assert.equal(saved.profile, profile);
+});

@@ -15,4 +15,8 @@ tbody tr:nth-child(odd) { background: var(--bar); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 td input { width: 6rem; }
 nav, #signout { margin-top: 1rem; }
+#profile { flex-basis: 100%; }
+details { border-bottom: 1px solid var(--bar); padding: .4rem 0; }
+details[open] { display: flex; flex-wrap: wrap; gap: .75rem; }
+summary { cursor: pointer; width: 100%; color: var(--green); }
 footer { margin-top: 2rem; font-size: .85rem; }

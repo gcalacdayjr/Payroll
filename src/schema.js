@@ -24,6 +24,9 @@ export const MIGRATIONS = [
   updated_at TEXT NOT NULL
 )`,
     `CREATE INDEX IF NOT EXISTS attendance_date ON attendance (work_date)`
+  ],
+  [
+    `ALTER TABLE employees ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'`
   ]
 ];
 
