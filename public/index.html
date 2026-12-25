@@ -1,18 +1,26 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#047857">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Payroll</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
-<header><h1>Payroll</h1><p id="status" role="status"></p><button id="signout" hidden>Sign out</button></header>
+<header><h1>Payroll</h1><p id="status" role="status"></p><button id="install" hidden>Install app</button><button id="signout" hidden>Sign out</button></header>
 <main>
   <form id="login" hidden>
-    <label>Access key <input id="key" type="password" required></label>
+    <h2>Sign in</h2>
+    <label>Username <input id="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <details><summary>First-time admin setup or recovery</summary>
+      <label>Access key <input id="setup-key" type="password"></label></details>
     <button class="primary">Sign in</button>
+    <p id="ios-hint" hidden>To install on iPhone or iPad: in Safari, tap Share, then Add to Home Screen.</p>
   </form>
   <div id="app" hidden>
-    <nav><button id="tab-employees" aria-current="true">Employees</button> <button id="tab-attendance">Attendance</button></nav>
+    <nav><button id="tab-employees">Employees</button><button id="tab-attendance">Attendance</button><button id="tab-users">Accounts</button><button id="tab-me">My record</button></nav>
     <section id="view-employees">
     <div class="bar"><span></span><button id="add" class="primary">Add employee</button></div>
     <dialog id="dialog"><h2>Employee</h2>
@@ -38,8 +46,21 @@
         <tbody id="days"></tbody>
       </table></div>
     </section>
+    <section id="view-users" hidden>
+      <form id="user">
+        <label>Username <input name="username" autocapitalize="none" pattern="[A-Za-z0-9._\-]{3,40}" required></label>
+        <label>New password <input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>Role <select name="role"></select></label>
+        <label>Employee record <select name="employee_id"></select></label>
+        <label class="check"><input name="active" type="checkbox" checked> Active</label>
+        <button class="primary">Save account</button>
+      </form>
+      <ul id="accounts"></ul>
+    </section>
+    <section id="view-me" hidden><dl id="me"></dl><h2>My attendance</h2><ul id="my-days"></ul></section>
   </div>
 </main>
 <footer id="version"></footer>
 <script src="version.js"></script>
 <script src="app.js"></script>
+<script src="account.js"></script>

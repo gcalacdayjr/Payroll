@@ -27,6 +27,12 @@ export const MIGRATIONS = [
   ],
   [
     `ALTER TABLE employees ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'`
+  ],
+  [
+    `CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('admin','hr','employee')), employee_id TEXT,
+      active INTEGER NOT NULL DEFAULT 1, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL)`
   ]
 ];
 

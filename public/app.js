@@ -37,7 +37,6 @@ function fillProfile(json) {
   for (const [k, el] of Object.entries(profileInputs))
     if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
 }
-const key = () => localStorage.getItem('key');
 
 const open = () => new Promise((ok, no) => {
   const r = indexedDB.open('payroll', 2);
@@ -62,12 +61,6 @@ const api = (store, method, body) => fetch('/api/' + store, {
   headers: { Authorization: 'Bearer ' + key(), 'Content-Type': 'application/json' }
 });
 
-function show() {
-  $('login').hidden = !!key();
-  $('app').hidden = !key();
-  $('signout').hidden = !key();
-}
-
 async function render(message) {
   const list = (await all()).sort((a, b) => a.name.localeCompare(b.name));
   $('rows').replaceChildren(...list.map(e => {
@@ -77,6 +70,7 @@ async function render(message) {
       e.conflict ? 'Conflict' : e.error ? e.error : e.dirty ? 'Waiting to upload' : e.active ? 'Active' : 'Inactive'];
     cells.forEach((text, i) => {
       const td = tr.insertCell();
+      td.dataset.label = ['No.', 'Name', 'Pay type', 'Rate', 'Status'][i];
       if (i === 3) td.className = 'num';
       if (i === 4) td.dataset.s = text;
       if (i === 1) {
@@ -91,6 +85,7 @@ async function render(message) {
   }));
   const records = await all('attendance');
   renderAttendance(list, records);
+  renderMe(list, records);
   const waiting = [...list, ...records].filter(e => e.dirty).length;
   $('status').textContent = message ||
     (navigator.onLine ? 'Online' : 'Offline') + (waiting ? `, ${waiting} waiting to upload` : '');
@@ -116,7 +111,7 @@ function renderAttendance(employees, records) {
   body.replaceChildren(...employees.filter(e => e.active).map(e => {
     const id = `${e.id}_${date}`, rec = records.find(r => r.id === id);
     const tr = document.createElement('tr');
-    tr.insertCell().textContent = e.name;
+    Object.assign(tr.insertCell(), { textContent: e.name }).dataset.label = 'Name';
     const status = document.createElement('select');
     status.append(new Option('not recorded', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
     status.value = rec?.status ?? '';
@@ -136,7 +131,9 @@ function renderAttendance(employees, records) {
           dirty: true, stamp: crypto.randomUUID() }, 'attendance');
         sync();
       };
-      tr.insertCell().append(el);
+      const td = tr.insertCell();
+      td.dataset.label = { status: 'Status', late_minutes: 'Late (min)', ot_minutes: 'Overtime (min)' }[k];
+      td.append(el);
     }
     const note = tr.insertCell();
     note.textContent = rec?.conflict ? `Conflict (server: ${rec.conflict.status}, late ${rec.conflict.late_minutes}, OT ${rec.conflict.ot_minutes}) `
@@ -149,7 +146,7 @@ function renderAttendance(employees, records) {
 async function syncStore(store) {
   for (const e of (await all(store)).filter(x => x.dirty && !x.conflict)) {
     const res = await api(store, 'PUT', e);
-    if (res.status === 401) throw new Error('Wrong access key');
+    if (res.status === 401) throw new Error('Please sign in again');
     if (res.status >= 500) throw new Error('Server error, will retry');
     const data = await res.json();
     const now = await get(e.id, store);
@@ -159,7 +156,7 @@ async function syncStore(store) {
     else await put({ ...now, error: data.error }, store);
   }
   const res = await api(store, 'GET');
-  if (res.status === 401) throw new Error('Wrong access key');
+  if (res.status === 401) throw new Error('Please sign in again');
   if (!res.ok) throw new Error('Server error, will retry');
   for (const r of await res.json()) {
     const local = await get(r.id, store);
@@ -176,7 +173,7 @@ async function sync() {
     for (const store of STORES) await syncStore(store);
   } catch (err) {
     message = err.message;
-    if (message === 'Wrong access key') { localStorage.removeItem('key'); show(); }
+    if (message === 'Please sign in again') { localStorage.removeItem('session'); show(); }
   }
   syncing = false;
   await render(message);
@@ -213,30 +210,9 @@ form.onreset = () => {
 $('add').onclick = () => { form.reset(); $('dialog').showModal(); };
 $('cancel').onclick = () => $('dialog').close();
 $('dialog').onclose = () => form.reset();
-$('login').onsubmit = ev => {
-  ev.preventDefault();
-  localStorage.setItem('key', $('key').value);
-  $('key').value = '';
-  show();
-  sync();
-};
-$('signout').onclick = async () => {
-  for (const store of STORES)
-    if ((await all(store)).some(e => e.dirty)) return render('Upload waiting changes before signing out');
-  for (const store of STORES) await tx('readwrite', s => s.clear(), store);
-  localStorage.removeItem('key');
-  show();
-};
 const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();
-for (const tab of ['employees', 'attendance']) $('tab-' + tab).onclick = () => {
-  for (const t of ['employees', 'attendance']) {
-    $('view-' + t).hidden = t !== tab;
-    $('tab-' + t).setAttribute('aria-current', t === tab);
-  }
-};
-
 (async () => {
   db = await open();
   db.onversionchange = () => { db.close(); location.reload(); };

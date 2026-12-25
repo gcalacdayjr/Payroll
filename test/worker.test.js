@@ -16,7 +16,12 @@ const env = { ACCESS_KEY: 'test-key', DB: {
   batch: async list => { for (const s of list) await s.run(); }
 } };
 
-const put = (body, key = 'test-key') => worker.fetch(new Request('https://x/api/employees', {
+const post = (path, body, token) => worker.fetch(new Request('https://x/api/' + path, {
+  method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }), env);
+const proof = 'a'.repeat(64);
+await post('setup', { key: 'test-key', username: 'boss', proof });
+const admin = (await (await post('login', { username: 'boss', proof })).json()).token;
+const put = (body, key = admin) => worker.fetch(new Request('https://x/api/employees', {
   method: 'PUT', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify(body)
 }), env);
 const emp = { id: 'a', employee_no: '001', name: 'Test Person', pay_type: 'daily',
@@ -38,7 +43,7 @@ test('rejects a fractional centavo rate', async () => {
 });
 test('saves attendance and rejects a mismatched id', async () => {
   const send = body => worker.fetch(new Request('https://x/api/attendance', {
-    method: 'PUT', headers: { Authorization: 'Bearer test-key' }, body: JSON.stringify(body) }), env);
+    method: 'PUT', headers: { Authorization: 'Bearer ' + admin }, body: JSON.stringify(body) }), env);
   const rec = { id: 'a_2026-12-25', employee_id: 'a', work_date: '2026-12-25', status: 'present',
     late_minutes: 5, ot_minutes: 60, base_rev: 0 };
   assert.equal((await send(rec)).status, 200);
@@ -50,4 +55,16 @@ test('keeps the 201 profile when an older app omits it', async () => {
   await put({ ...base, profile });
   const saved = await (await put({ ...base, rate_centavos: 55000, base_rev: 1 })).json();
   assert.equal(saved.profile, profile);
+});
+test('an employee account sees only itself and cannot write', async () => {
+  await post('users', { username: 'staff', proof, role: 'employee', employee_id: 'b', active: true }, admin);
+  const { token } = await (await post('login', { username: 'staff', proof })).json();
+  const res = await worker.fetch(new Request('https://x/api/employees', { headers: { Authorization: 'Bearer ' + token } }), env);
+  assert.deepEqual((await res.json()).map(e => e.id), ['b']);
+  assert.equal((await put(emp, token)).status, 403);
+});
+test('HR cannot create an admin', async () => {
+  await post('users', { username: 'hr1', proof, role: 'hr', active: true }, admin);
+  const { token } = await (await post('login', { username: 'hr1', proof })).json();
+  assert.equal((await post('users', { username: 'evil', proof, role: 'admin', active: true }, token)).status, 403);
 });

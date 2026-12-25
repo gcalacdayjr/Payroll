@@ -1,0 +1,119 @@
+const session = () => JSON.parse(localStorage.getItem('session') || 'null');
+const key = () => session()?.token;
+const VIEWS = { admin: ['employees', 'attendance', 'users'], hr: ['employees', 'attendance', 'users'], employee: ['me'] };
+
+function view(name) {
+  for (const t of ['employees', 'attendance', 'users', 'me']) {
+    $('view-' + t).hidden = t !== name;
+    $('tab-' + t).setAttribute('aria-current', t === name);
+    $('tab-' + t).hidden = !VIEWS[session()?.role]?.includes(t);
+  }
+  if (name === 'users') loadUsers();
+}
+function show() {
+  const s = session();
+  $('login').hidden = !!s;
+  $('app').hidden = $('signout').hidden = !s;
+  if (s) view(VIEWS[s.role][0]);
+}
+
+async function proof(username, password) {
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 310000,
+    salt: enc.encode('payroll:' + username) }, k, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function call(path, body) {
+  const res = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    headers: { Authorization: 'Bearer ' + key() } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+const dirty = async () => (await Promise.all(STORES.map(s => all(s)))).flat().some(e => e.dirty);
+const wipe = async () => { for (const s of STORES) await tx('readwrite', x => x.clear(), s); };
+
+$('login').onsubmit = async ev => {
+  ev.preventDefault();
+  const username = $('username').value.trim().toLowerCase(), password = $('password').value;
+  try {
+    const p = await proof(username, password);
+    if ($('setup-key').value) {
+      if (password.length < 10) throw new Error('Use at least 10 characters');
+      await call('setup', { key: $('setup-key').value, username, proof: p });
+    }
+    const s = await call('login', { username, proof: p });
+    const owner = localStorage.getItem('owner');
+    if (owner !== username) {
+      // Never show one account's saved data to another, or drop changes that are still waiting.
+      if (await dirty() && (owner || s.role === 'employee'))
+        throw new Error('This device has changes waiting to upload from another account');
+      if (!await dirty()) await wipe();
+    }
+    localStorage.setItem('owner', username);
+    localStorage.setItem('session', JSON.stringify(s));
+    localStorage.removeItem('key');
+    $('login').reset();
+    show();
+    sync();
+  } catch (err) { render(err.message); }
+};
+$('signout').onclick = async () => {
+  if (await dirty()) return render('Upload waiting changes before signing out');
+  await call('logout', {}).catch(() => {});
+  await wipe();
+  localStorage.removeItem('session');
+  localStorage.removeItem('owner');
+  show();
+};
+
+async function loadUsers() {
+  const select = $('user').elements.employee_id;
+  select.replaceChildren(new Option('none', ''), ...(await all('employees')).map(e => new Option(e.name, e.id)));
+  const admin = session().role === 'admin';
+  $('user').elements.role.replaceChildren(...(admin ? ['employee', 'hr', 'admin'] : ['employee']).map(r => new Option(r)));
+  try {
+    $('accounts').replaceChildren(...(await call('users')).map(u => {
+      const b = document.createElement('button');
+      b.textContent = `${u.username} (${u.role}${u.active ? '' : ', disabled'})`;
+      b.onclick = () => {
+        const f = $('user').elements;
+        f.username.value = u.username; f.role.value = u.role;
+        f.employee_id.value = u.employee_id ?? ''; f.active.checked = !!u.active;
+      };
+      const li = document.createElement('li'); li.append(b); return li;
+    }));
+  } catch { $('accounts').textContent = 'Connect to the internet to manage accounts.'; }
+}
+$('user').onsubmit = async ev => {
+  ev.preventDefault();
+  const f = $('user').elements, username = f.username.value.trim().toLowerCase();
+  try {
+    await call('users', { username, role: f.role.value, employee_id: f.employee_id.value,
+      active: f.active.checked, proof: await proof(username, f.password.value) });
+    $('user').reset();
+    await loadUsers();
+    render('Account saved');
+  } catch (err) { render(err.message); }
+};
+
+function renderMe(employees, records) {
+  const me = employees.find(e => e.id === session()?.employee_id);
+  const rows = me ? [['Name', me.name], ['Employee no.', me.employee_no],
+    ...Object.entries(JSON.parse(me.profile || '{}')).map(([k, v]) => [LABELS[k] ?? k.replaceAll('_', ' '), v === true ? 'on file' : v])] : [];
+  $('me').replaceChildren(...rows.flatMap(([k, v]) => [
+    Object.assign(document.createElement('dt'), { textContent: k }),
+    Object.assign(document.createElement('dd'), { textContent: v })]));
+  $('my-days').replaceChildren(...records.filter(r => r.employee_id === me?.id)
+    .sort((a, b) => b.work_date.localeCompare(a.work_date)).map(r => Object.assign(document.createElement('li'),
+      { textContent: `${r.work_date}: ${r.status}, late ${r.late_minutes} min, overtime ${r.ot_minutes} min` })));
+}
+
+for (const t of ['employees', 'attendance', 'users', 'me']) $('tab-' + t).onclick = () => view(t);
+addEventListener('beforeinstallprompt', ev => {
+  ev.preventDefault();
+  $('install').hidden = false;
+  $('install').onclick = () => { ev.prompt(); $('install').hidden = true; };
+});
+$('ios-hint').hidden = !/iphone|ipad/i.test(navigator.userAgent) || navigator.standalone;

@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../public/index.html";
 @source "../public/app.js";
+@source "../public/account.js";
 
 @theme inline {
   --color-ink: light-dark(var(--color-slate-900), var(--color-slate-100));
@@ -54,4 +55,24 @@
   #profile, .actions { @apply col-span-full; }
   .actions { @apply flex justify-end gap-2; }
   details[open] { @apply flex flex-wrap gap-3; }
+}
+
+@layer components {
+  header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+  main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  #user { @apply my-4 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2; }
+  #accounts, #my-days { @apply divide-y divide-line rounded-xl border border-line bg-surface px-4 empty:hidden; }
+  #accounts li, #my-days li { @apply py-2; }
+  #me { @apply mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-line bg-surface p-4; }
+  dt { @apply text-muted first-letter:uppercase; }
+  @media (width < 40rem) {
+    nav { @apply fixed inset-x-0 bottom-0 z-10 flex justify-around rounded-none border-t border-line bg-surface; padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
+    nav button { @apply min-h-12 flex-1; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; }
+    tr { @apply border-b border-line py-2; }
+    td { @apply flex items-center justify-between gap-4 border-0 py-1; }
+    td::before { content: attr(data-label); @apply text-xs text-muted; }
+    td input { @apply w-28; }
+  }
 }

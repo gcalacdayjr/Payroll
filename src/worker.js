@@ -1,4 +1,5 @@
 import { ensureSchema } from './schema.js';
+import { authRoutes, currentUser } from './auth.js';
 
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -25,14 +26,20 @@ export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
-    if (!env.ACCESS_KEY || req.headers.get('Authorization') !== `Bearer ${env.ACCESS_KEY}`)
-      return json({ error: 'Wrong access key' }, 401);
     const name = pathname.slice(5);
+    await ensureSchema(env.DB);
+    if (['setup', 'login', 'logout', 'users'].includes(name)) return authRoutes(name, req, env, json);
+    const user = await currentUser(req, env.DB);
+    if (!user) return json({ error: 'Please sign in again' }, 401);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
-    await ensureSchema(env.DB);
 
-    if (req.method === 'GET') return json((await env.DB.prepare(list).all()).results);
+    if (req.method === 'GET') {
+      if (user.role !== 'employee') return json((await env.DB.prepare(list).all()).results);
+      const own = name === 'employees' ? 'id' : 'employee_id';
+      return json((await env.DB.prepare(`SELECT * FROM (${list}) WHERE ${own} = ?`).bind(user.employee_id).all()).results);
+    }
+    if (user.role === 'employee') return json({ error: 'Not allowed' }, 403);
     if (req.method !== 'PUT') return json({ error: 'Method not allowed' }, 405);
 
     const r = await req.json().catch(() => null);
