@@ -32,7 +32,11 @@
       <div id="profile"></div>
       <div class="actions"><button type="button" id="cancel">Cancel</button>
       <button class="primary">Save employee</button></div>
-    </form></dialog>
+    </form>
+    <div id="files-box" hidden><h2>Photo and documents</h2><img id="photo" class="photo" alt="Employee photo" hidden>
+      <div id="uploads"><label>Add photo <input id="photo-input" type="file" accept="image/*"></label>
+      <label>Add document (PDF, JPG, PNG) <input id="doc-input" type="file" accept="application/pdf,image/jpeg,image/png"></label></div>
+      <p id="file-note" role="status"></p><ul id="files" class="list"></ul></div></dialog>
     <div class="scroll"><table>
       <thead><tr><th>No.</th><th>Name</th><th>Pay type</th><th class="num">Rate</th><th>Status</th></tr></thead>
       <tbody id="rows"></tbody>
@@ -65,6 +69,17 @@
         <button class="primary">Save</button>
       </form>
       <ul id="org-list" class="list"></ul>
+      <div id="script-box"><h2>Google scripts</h2>
+        <form id="script" class="panel">
+          <label>Use <select name="kind"><option value="mail">Email</option><option value="storage">File storage</option></select></label>
+          <label>Name <input name="label" placeholder="mail1" required></label>
+          <label>Web app link <input name="url" type="url" required></label>
+          <label>Secret <input name="secret" type="password" minlength="30" autocomplete="off" required></label>
+          <button class="primary">Save script</button>
+        </form>
+        <ul id="script-list" class="list"></ul>
+        <form id="mail-test" class="panel"><label>Send a test to <input name="to" type="email" required></label><button>Send test</button></form>
+      </div>
       <div id="audit-box"><h2>Activity and pay history</h2><ul id="audit" class="list"></ul></div>
     </section>
     <section id="view-profile" hidden>
@@ -77,10 +92,11 @@
       <button id="install" class="row" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
       <button id="signout" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9M7 6a8 8 0 1 0 10 0"/></svg>Log out</button>
     </section>
-    <section id="view-me" hidden><dl id="me"></dl><h2>My attendance</h2><ul id="my-days"></ul></section>
+    <section id="view-me" hidden><img id="my-photo" class="photo" alt="My photo" hidden><ul id="my-files" class="list"></ul><dl id="me"></dl><h2>My attendance</h2><ul id="my-days"></ul></section>
   </div>
 </main>
 <footer id="version"></footer>
 <script src="version.js"></script>
 <script src="app.js"></script>
 <script src="account.js"></script>
+<script src="files.js"></script>

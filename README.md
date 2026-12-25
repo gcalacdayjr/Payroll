@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.8.0
+**Version:** 0.9.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -80,7 +80,15 @@ Phases and blueprint conflicts: `docs/ROADMAP.md`. Payroll rates go in effective
 ## Companies
 Several companies share one database; every row has `company_id` and every query must filter by it. Create a company and its admin at `/#setup`. Usernames are unique across companies.
 
+## Google Apps Script
+Each company admin adds web app links under Company. The Worker calls them; secrets stay on the server.
+- File storage (`gas/storage.gs`): photos and documents up to 1.5 MB, private in that account's Drive, online only. The first storage script by name takes new uploads. Keep old accounts, or their files become unreachable.
+- Email (`gas/mailer.gs`): 100 recipients a day per consumer account. `mail1`, `mail2`, ... are tried in name order.
+
+Setup for each script: at script.google.com create a project, paste the file, add the script property `SECRET`, deploy as Web app (Execute as Me, access Anyone), then save the link and secret in Payroll.
+
 ## Gaps and open questions
+- [ ] Files cannot be deleted from the app; real Google scripts not yet tested
 - [ ] Managers see all employees, not only their department
 - [ ] Company setup items cannot be renamed or deleted
 - [ ] 201 files hold sensitive data: saved data on devices is not encrypted
@@ -115,3 +123,4 @@ See `CLAUDE.md`.
 - 0.7.0: New interface style, Profile page, change password
 - 0.7.1: Access key removed from the normal sign-in screen
 - 0.8.0: Phase 1: companies, company setup, bank details, more roles, audit log and pay history
+- 0.9.0: Google Drive photo and document storage, rotating mail scripts

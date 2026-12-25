@@ -1,5 +1,6 @@
 import { ensureSchema } from './schema.js';
 import { authRoutes, currentUser } from './auth.js';
+import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
 const json = (body, status = 200) =>
@@ -32,6 +33,7 @@ export default {
     if (['setup', 'login', 'logout', 'users', 'password'].includes(name)) return authRoutes(name, req, env, json);
     const user = await currentUser(req, env.DB);
     if (!user) return json({ error: 'Please sign in again' }, 401);
+    if (['scripts', 'mail-test', 'files'].includes(name)) return fileRoutes(name, req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];

@@ -1,6 +1,6 @@
 importScripts('version.js');
 const CACHE = 'payroll-' + self.APP_VERSION;
-const FILES = ['./', 'index.html', 'app.js', 'account.js', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'style.css', 'version.js', 'manifest.webmanifest'];
+const FILES = ['./', 'index.html', 'app.js', 'account.js', 'files.js', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'style.css', 'version.js', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE)
     .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))

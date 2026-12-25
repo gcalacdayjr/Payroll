@@ -193,6 +193,7 @@ function edit(e) {
   form.active.checked = !!e.active;
   fillProfile(e.profile);
   $('dialog').showModal();
+  loadFiles(e.id);
 }
 
 form.onsubmit = async ev => {
@@ -213,7 +214,7 @@ form.onreset = () => {
   editing = null;
   if (reloadWaiting) setTimeout(() => location.reload());
 };
-$('add').onclick = () => { form.reset(); $('dialog').showModal(); };
+$('add').onclick = () => { form.reset(); loadFiles(null); $('dialog').showModal(); };
 $('cancel').onclick = () => $('dialog').close();
 $('dialog').onclose = () => form.reset();
 const today = new Date();

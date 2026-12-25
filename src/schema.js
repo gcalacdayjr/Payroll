@@ -51,6 +51,12 @@ export const MIGRATIONS = [
     `CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL, at TEXT NOT NULL,
       username TEXT NOT NULL, action TEXT NOT NULL, record_id TEXT, detail TEXT)`,
     `CREATE INDEX audit_company ON audit_log (company_id, id)`
+  ],
+  [
+    `CREATE TABLE gas_scripts (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL,
+      url TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, UNIQUE (company_id, kind, label))`,
+    `CREATE TABLE files (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, employee_id TEXT NOT NULL, kind TEXT NOT NULL,
+      name TEXT NOT NULL, mime TEXT NOT NULL, script_id TEXT NOT NULL, drive_id TEXT NOT NULL, at TEXT NOT NULL)`
   ]
 ];
 

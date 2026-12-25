@@ -85,3 +85,13 @@ test('companies cannot see or change each other', async () => {
   assert.equal((await post('users', { username: 'staff', proof: p, role: 'hr', active: true }, token)).status, 409);
   assert.equal((await post('users', { username: 'spy', proof: p, role: 'employee', employee_id: 'a', active: true }, token)).status, 400);
 });
+test('mail moves to the next script only when the limit is reached', async () => {
+  const realFetch = globalThis.fetch, used = [];
+  globalThis.fetch = async url => { used.push(url); return Response.json(url.includes('ONE') ? { ok: false, quota: true } : { ok: true }); };
+  for (const [label, id] of [['mail1', 'ONE'], ['mail2', 'TWO']])
+    assert.equal((await post('scripts', { kind: 'mail', label, secret: 's'.repeat(30), url: `https://script.google.com/macros/s/${id}/exec` }, admin)).status, 200);
+  assert.equal((await (await post('mail-test', { to: 'a@b.co' }, admin)).json()).used, 'mail2');
+  assert.equal(used.length, 2);
+  assert.equal((await post('scripts', { kind: 'mail', label: 'x', secret: 's'.repeat(30), url: 'https://example.com/exec' }, admin)).status, 400);
+  globalThis.fetch = realFetch;
+});

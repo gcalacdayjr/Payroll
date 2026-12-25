@@ -13,7 +13,8 @@ function view(name) {
     $('tab-' + t).hidden = !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
-  if (name === 'company') loadCompany();
+  if (name === 'company') { loadCompany(); loadScripts(); }
+  if (name === 'me') renderFiles(session().employee_id, $('my-files'), $('my-photo'));
   const role = session()?.role;
   $('add').hidden = $('edit').querySelector('.primary').hidden = !['admin', 'hr', 'payroll'].includes(role);
   $('days').inert = !['admin', 'hr', 'timekeeper', 'manager'].includes(role);

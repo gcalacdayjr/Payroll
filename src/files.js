@@ -1,0 +1,75 @@
+import { log, EDIT_EMPLOYEES } from './company.js';
+
+const callGas = async (script, payload) => (await fetch(script.url,
+  { method: 'POST', body: JSON.stringify({ ...payload, secret: script.secret }) })).json();
+const scripts = async (db, company, kind) => (await db.prepare(
+  'SELECT * FROM gas_scripts WHERE company_id = ? AND kind = ? AND active = 1 ORDER BY label').bind(company, kind).all()).results;
+
+// Uses mail1, mail2, ... in order. Moves on only when a script says it sent nothing.
+export async function sendMail(db, company, mail) {
+  for (const s of await scripts(db, company, 'mail')) {
+    const res = await callGas(s, mail);
+    if (res.ok) return s.label;
+    if (!res.quota && res.error !== 'Wrong secret') break;
+  }
+  throw new Error('No mail script could send. Check the scripts and daily limits');
+}
+
+export async function fileRoutes(name, req, db, me, json) {
+  const url = new URL(req.url), company = me.company_id;
+  const b = req.method === 'POST' ? await req.json().catch(() => null) : null;
+
+  if (name === 'scripts' || name === 'mail-test') {
+    if (me.role !== 'admin') return json({ error: 'Not allowed' }, 403);
+    if (name === 'mail-test') {
+      if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(b?.to)) return json({ error: 'Enter one email address' }, 400);
+      try {
+        return json({ used: await sendMail(db, company, { to: b.to, subject: 'Payroll test email', body: 'Your mail script works.' }) });
+      } catch (err) { return json({ error: err.message }, 502); }
+    }
+    if (!b) return json((await db.prepare('SELECT id, kind, label, url FROM gas_scripts WHERE company_id = ? AND active = 1 ORDER BY kind, label')
+      .bind(company).all()).results);
+    if (b.remove) {
+      await db.prepare('UPDATE gas_scripts SET active = 0 WHERE id = ? AND company_id = ?').bind(b.remove, company).run();
+    } else {
+      if (!['mail', 'storage'].includes(b.kind) || !b.label?.trim() || !(b.secret?.length >= 30) ||
+          !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(b.url))
+        return json({ error: 'Check the name, web app link and secret (30+ characters)' }, 400);
+      await db.prepare(`INSERT INTO gas_scripts (id, company_id, kind, label, url, secret) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(company_id, kind, label) DO UPDATE SET url = excluded.url, secret = excluded.secret, active = 1`)
+        .bind(crypto.randomUUID(), company, b.kind, b.label.trim().slice(0, 40), b.url, b.secret).run();
+    }
+    await log(db, me, 'script', b.label || b.remove, b.remove ? 'removed' : b.kind);
+    return json({ ok: true });
+  }
+
+  const staff = EDIT_EMPLOYEES.includes(me.role);
+  const allowed = employee => staff || (me.role === 'employee' && employee === me.employee_id);
+  if (!b && url.searchParams.has('id')) {
+    const f = await db.prepare('SELECT * FROM files WHERE id = ? AND company_id = ?').bind(url.searchParams.get('id'), company).first();
+    if (!f || !allowed(f.employee_id)) return json({ error: 'Not found' }, 404);
+    const script = await db.prepare('SELECT * FROM gas_scripts WHERE id = ?').bind(f.script_id).first();
+    const res = await callGas(script, { action: 'get', id: f.drive_id }).catch(() => ({}));
+    return res.ok ? json({ name: f.name, mime: f.mime, data: res.data }) : json({ error: 'File storage did not respond' }, 502);
+  }
+  if (!b) {
+    const employee = url.searchParams.get('employee_id');
+    if (!allowed(employee)) return json({ error: 'Not allowed' }, 403);
+    return json((await db.prepare('SELECT id, kind, name, at FROM files WHERE company_id = ? AND employee_id = ? ORDER BY at DESC')
+      .bind(company, employee).all()).results);
+  }
+  if (!staff) return json({ error: 'Not allowed' }, 403);
+  if (!['photo', 'document'].includes(b.kind) || !['image/jpeg', 'image/png', 'application/pdf'].includes(b.mime) ||
+      typeof b.data !== 'string' || b.data.length > 2000000) return json({ error: 'Use a PDF, JPG or PNG up to 1.5 MB' }, 400);
+  if (!await db.prepare('SELECT 1 AS x FROM employees WHERE id = ? AND company_id = ?').bind(b.employee_id, company).first())
+    return json({ error: 'Save and upload the employee first' }, 400);
+  const [store] = await scripts(db, company, 'storage');
+  if (!store) return json({ error: 'No file storage script. An admin can add one under Company' }, 400);
+  const fileName = String(b.name).slice(0, 100);
+  const res = await callGas(store, { action: 'put', name: `${b.employee_id}-${fileName}`, mime: b.mime, data: b.data }).catch(() => ({}));
+  if (!res.ok) return json({ error: res.error || 'File storage did not respond' }, 502);
+  await db.prepare('INSERT INTO files (id, company_id, employee_id, kind, name, mime, script_id, drive_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), company, b.employee_id, b.kind, fileName, b.mime, store.id, res.id, new Date().toISOString()).run();
+  await log(db, me, 'file', b.employee_id, `${b.kind}: ${fileName}`);
+  return json({ ok: true });
+}
