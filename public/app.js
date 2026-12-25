@@ -65,6 +65,7 @@ const api = (store, method, body) => fetch('/api/' + store, {
 function show() {
   $('login').hidden = !!key();
   $('app').hidden = !key();
+  $('signout').hidden = !key();
 }
 
 async function render(message) {
@@ -77,6 +78,7 @@ async function render(message) {
     cells.forEach((text, i) => {
       const td = tr.insertCell();
       if (i === 3) td.className = 'num';
+      if (i === 4) td.dataset.s = text;
       if (i === 1) {
         const b = document.createElement('button');
         b.textContent = text;
@@ -187,7 +189,7 @@ function edit(e) {
   form.rate.value = e.rate_centavos / 100;
   form.active.checked = !!e.active;
   fillProfile(e.profile);
-  form.name.focus();
+  $('dialog').showModal();
 }
 
 form.onsubmit = async ev => {
@@ -201,13 +203,16 @@ form.onsubmit = async ev => {
     base_rev: old?.base_rev ?? 0, conflict: old?.conflict ?? null,
     dirty: true, stamp: crypto.randomUUID()
   });
-  form.reset();
+  $('dialog').close();
   sync();
 };
 form.onreset = () => {
   editing = null;
   if (reloadWaiting) setTimeout(() => location.reload());
 };
+$('add').onclick = () => { form.reset(); $('dialog').showModal(); };
+$('cancel').onclick = () => $('dialog').close();
+$('dialog').onclose = () => form.reset();
 $('login').onsubmit = ev => {
   ev.preventDefault();
   localStorage.setItem('key', $('key').value);
@@ -226,7 +231,10 @@ const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();
 for (const tab of ['employees', 'attendance']) $('tab-' + tab).onclick = () => {
-  for (const t of ['employees', 'attendance']) $('view-' + t).hidden = t !== tab;
+  for (const t of ['employees', 'attendance']) {
+    $('view-' + t).hidden = t !== tab;
+    $('tab-' + t).setAttribute('aria-current', t === tab);
+  }
 };
 
 (async () => {

@@ -10,7 +10,7 @@ Philippine Payroll web app.
 6. Never commit real employee data or secrets.
 7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 
-**Version:** 0.3.0
+**Version:** 0.4.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -95,3 +95,4 @@ See `CLAUDE.md`.
 - 0.2.0: Daily attendance. Attendance tables
 - 0.2.1: The Worker creates and updates D1 tables itself
 - 0.3.0: Employee 201 file
+- 0.4.0: Modern interface, pop-up employee form

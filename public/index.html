@@ -5,15 +5,17 @@
 <title>Payroll</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
-<header><h1>Payroll</h1><p id="status" role="status"></p></header>
+<header><h1>Payroll</h1><p id="status" role="status"></p><button id="signout" hidden>Sign out</button></header>
 <main>
   <form id="login" hidden>
     <label>Access key <input id="key" type="password" required></label>
-    <button>Sign in</button>
+    <button class="primary">Sign in</button>
   </form>
   <div id="app" hidden>
-    <nav><button id="tab-employees">Employees</button> <button id="tab-attendance">Attendance</button></nav>
+    <nav><button id="tab-employees" aria-current="true">Employees</button> <button id="tab-attendance">Attendance</button></nav>
     <section id="view-employees">
+    <div class="bar"><span></span><button id="add" class="primary">Add employee</button></div>
+    <dialog id="dialog"><h2>Employee</h2>
     <form id="edit">
       <label>Employee no. <input name="employee_no" required></label>
       <label>Name <input name="name" required></label>
@@ -21,22 +23,21 @@
       <label>Rate (₱) <input name="rate" type="number" min="0" step="0.01" required></label>
       <label class="check"><input name="active" type="checkbox" checked> Active</label>
       <div id="profile"></div>
-      <button>Save employee</button>
-      <button type="reset">Clear</button>
-    </form>
+      <div class="actions"><button type="button" id="cancel">Cancel</button>
+      <button class="primary">Save employee</button></div>
+    </form></dialog>
     <div class="scroll"><table>
       <thead><tr><th>No.</th><th>Name</th><th>Pay type</th><th class="num">Rate</th><th>Status</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     </section>
     <section id="view-attendance" hidden>
-      <p><label>Date <input id="date" type="date" required></label></p>
+      <div class="bar"><label>Date <input id="date" type="date" required></label></div>
       <div class="scroll"><table>
         <thead><tr><th>Name</th><th>Status</th><th>Late (min)</th><th>Overtime (min)</th><th></th></tr></thead>
         <tbody id="days"></tbody>
       </table></div>
     </section>
-    <button id="signout">Sign out</button>
   </div>
 </main>
 <footer id="version"></footer>
