@@ -11,7 +11,7 @@ Read other README sections only when needed.
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |
 | `public/version.js` | Version number |
-| `public/index.html`, `style.css` | Layout and look |
+| `public/index.html`, `src/styles.css` | Layout and Tailwind styles; `public/style.css` is generated |
 | `public/manifest.webmanifest` | Installable app settings |
 | `test/` | Tests, run with `npm test` |
 | `wrangler.jsonc` | Cloudflare and D1 settings |

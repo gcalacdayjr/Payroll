@@ -1,2 +1,13 @@
-{ "name": "payroll", "private": true, "type": "module",
-  "scripts": { "test": "node --test" } }
+{
+  "name": "payroll",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "css": "tailwindcss -i src/styles.css -o public/style.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.18",
+    "tailwindcss": "4.1.18"
+  }
+}
