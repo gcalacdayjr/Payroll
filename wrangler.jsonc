@@ -4,6 +4,6 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "payroll", "database_id": "PASTE_DATABASE_ID_HERE" }
+    { "binding": "DB", "database_name": "payroll", "database_id": "d30f0151-8b95-4460-9265-a01dd8185a6c" }
   ]
 }

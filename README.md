@@ -82,7 +82,7 @@ See `CLAUDE.md`.
 ## Setup (once)
 1. Files are in the GitHub repository (done).
 2. In Cloudflare, create a D1 database named `payroll`. Run the SQL from `migrations/` in its console.
-3. Put its database ID in `wrangler.jsonc`.
+3. Database ID is in `wrangler.jsonc` (done).
 4. Under Workers & Pages, import the repository as a Worker named `payroll`.
 5. In the Worker settings, add a secret `ACCESS_KEY` (a long random password, 30+ characters).
 
