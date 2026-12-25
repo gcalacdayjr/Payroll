@@ -72,6 +72,9 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 ## Interface style
 Mobile-app look: blue accent, top bar with logo and avatar, bottom icon tabs, round + button, Profile page with red Log out.
 
+## Roadmap
+Phases and blueprint conflicts: `docs/ROADMAP.md`. Payroll rates go in effective-dated tables.
+
 ## Gaps and open questions
 - [ ] 201 files hold sensitive data: saved data on devices is not encrypted
 - [ ] Scanned document storage (D1 rows are limited to 2 MB)

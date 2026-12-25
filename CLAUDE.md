@@ -18,3 +18,4 @@ Read other README sections only when needed.
 | `test/` | Tests, run with `npm test` |
 | `wrangler.jsonc` | Cloudflare and D1 settings |
 | `README.md` | Working Agreement, features, gaps, setup |
+| `docs/ROADMAP.md` | Phased plan from the HR/payroll blueprint |
