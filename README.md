@@ -1,2 +1,91 @@
 # Payroll
-Philippine Payroll
+Philippine Payroll web app.
+
+## Working Agreement
+1. Before every task, read `CLAUDE.md` (the repo map), then this section. Read other sections only when needed.
+2. Commit and push finished work straight to `main` after `npm test` passes (no zip), with this README updated in the same commit.
+3. When a new standing rule is agreed, add it here.
+4. Free plans only.
+5. Raise the number in `public/version.js` for every release that changes the app.
+6. Never commit real employee data or secrets.
+
+**Version:** 0.1.0
+
+## Constraints
+- GitHub repository, Cloudflare hosting, Cloudflare D1 database
+- Free plans only, no paid add-ons
+- Works offline and syncs when the connection is stable
+- Every deployment has a version number; connected apps update themselves
+
+## Architecture (proposed)
+| Part | Choice |
+|---|---|
+| Front end | Installable web app (PWA) on Cloudflare Workers static assets |
+| API | Cloudflare Worker (the only thing that talks to D1) |
+| Database | D1 |
+| Offline | Service worker for app files; IndexedDB for data and an upload queue |
+| Deploy | Push to `main`, then Cloudflare builds and deploys |
+
+## Free plan limits (checked 2026-12-25)
+| Limit | Amount |
+|---|---|
+| Worker requests | 100,000 per day (static files are free) |
+| CPU time per request | 10 ms |
+| D1 rows read / written | 5 million / 100,000 per day |
+| D1 size | 500 MB per database, 5 GB total |
+| D1 queries per request | 50 |
+| D1 point-in-time recovery | 7 days |
+
+Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
+
+## Features
+| # | Feature | Status |
+|---|---|---|
+| 1 | Login and user roles | Partial: one shared access key, no roles |
+| 2 | Employee records and pay rates | Built, untested |
+| 3 | Attendance, leave, overtime, holidays | Planned |
+| 4 | Payroll run: gross pay, deductions, net pay | Planned |
+| 5 | SSS, PhilHealth, Pag-IBIG, withholding tax | Planned |
+| 6 | 13th month pay | Planned |
+| 7 | Payslips and reports | Planned |
+| 8 | Offline use and sync | Built, untested |
+| 9 | Versioning and auto-update | Built, untested |
+| 10 | Audit log and backup export | Planned |
+
+## Design rules
+- Store money as whole centavos, never decimals.
+- Keep government rates in database tables with effective dates, not in code.
+- A finalized payroll is locked. Corrections are new adjustment entries.
+- Each offline record gets a unique ID, so a repeated upload creates no duplicate.
+- If two devices edit the same record, flag it for review. Do not overwrite silently.
+- Finalizing payroll requires a connection.
+
+## Versioning and updates
+- Each release raises the version and writes it to `public/version.js`.
+- The app checks it on opening and on reconnecting.
+- A new version installs after unsaved work is stored. The upload queue is kept.
+- The server must accept uploads queued by the previous version.
+- Database changes are numbered migration files.
+
+## Gaps and open questions
+- [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
+- [ ] Number of employees, pay frequency, pay types (monthly, daily, hourly)
+- [ ] Number of users, devices and companies
+- [ ] Secure password hashing within the 10 ms CPU limit needs testing
+- [ ] Protection of salary and ID data stored on offline devices (Data Privacy Act)
+- [ ] Large payroll runs may need batching (50 queries per request)
+- [ ] Backup routine beyond the 7-day recovery window
+
+## File map
+See `CLAUDE.md`.
+
+## Setup (once)
+1. Files are in the GitHub repository (done).
+2. In Cloudflare, create a D1 database named `payroll`. Run the SQL from `migrations/` in its console.
+3. Put its database ID in `wrangler.jsonc`.
+4. Under Workers & Pages, import the repository as a Worker named `payroll`.
+5. In the Worker settings, add a secret `ACCESS_KEY` (a long random password, 30+ characters).
+
+## Changelog
+- 0.0.0: Requirements and plan written
+- 0.1.0: Employee records, access key, offline sync, auto-update

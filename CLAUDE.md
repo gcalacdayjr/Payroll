@@ -1,0 +1,18 @@
+# Cloudflare Payroll (vanilla JS, Cloudflare Worker + D1)
+
+Before every task, read this file, then the "Working Agreement" at the top of README.md.
+Read other README sections only when needed.
+
+## Repo map
+| Path | Purpose |
+|---|---|
+| `src/worker.js` | API: GET and PUT `/api/employees` |
+| `migrations/` | Numbered D1 schema files |
+| `public/app.js` | Screens, offline storage, sync, auto-update |
+| `public/sw.js` | Offline cache (list new public files here) |
+| `public/version.js` | Version number |
+| `public/index.html`, `style.css` | Layout and look |
+| `public/manifest.webmanifest` | Installable app settings |
+| `test/` | Tests, run with `npm test` |
+| `wrangler.jsonc` | Cloudflare and D1 settings |
+| `README.md` | Working Agreement, features, gaps, setup |

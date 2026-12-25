@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payroll</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<header><h1>Payroll</h1><p id="status" role="status"></p></header>
+<main>
+  <form id="login" hidden>
+    <label>Access key <input id="key" type="password" required></label>
+    <button>Sign in</button>
+  </form>
+  <div id="app" hidden>
+    <form id="edit">
+      <label>Employee no. <input name="employee_no" required></label>
+      <label>Name <input name="name" required></label>
+      <label>Pay type <select name="pay_type"><option>monthly</option><option>daily</option><option>hourly</option></select></label>
+      <label>Rate (₱) <input name="rate" type="number" min="0" step="0.01" required></label>
+      <label class="check"><input name="active" type="checkbox" checked> Active</label>
+      <button>Save employee</button>
+      <button type="reset">Clear</button>
+    </form>
+    <div class="scroll"><table>
+      <thead><tr><th>No.</th><th>Name</th><th>Pay type</th><th class="num">Rate</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <button id="signout">Sign out</button>
+  </div>
+</main>
+<footer id="version"></footer>
+<script src="version.js"></script>
+<script src="app.js"></script>
