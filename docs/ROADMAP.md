@@ -19,7 +19,26 @@ One phase at a time. Each ends with tests and a README update.
 - Scanned documents and signed 2316 PDFs need file storage; D1 rows are limited to 2 MB.
 - Bank file formats need each bank's specification.
 
-## Conflicts in the blueprint
-- De minimis: the Section 11 table (rice 2,000, laundry 300, uniform 6,000) is outdated. Secondary sources report RR 29-2025 (effective 2026-01-06): rice 2,500/month, laundry 400/month, uniform 8,000/year, medical 12,000/year, gifts 6,000/year. Verify against the BIR text before coding.
-- Form 2316: one part lets employees generate it, another forbids this. Use the stricter rule (download only).
-- All other rates and multipliers are unverified. Check official sources before Phase 4.
+## Decisions (these override the blueprint)
+### De minimis ceilings: RR 29-2025, effective 2026-01-06
+| Benefit | Tax-exempt ceiling |
+|---|---|
+| Monetized unused vacation leave (private) | 12 days a year |
+| Medical cash allowance to dependents | 2,000 a semester (333 a month) |
+| Rice subsidy | 2,500 a month, or one 50 kg sack worth up to 2,500 |
+| Uniform and clothing | 8,000 a year |
+| Actual medical assistance | 12,000 a year |
+| Laundry | 400 a month |
+| Employee achievement awards | 12,000 a year |
+| Christmas and anniversary gifts | 6,000 a year |
+| Meal allowance, overtime or night shift | 30% of the regional basic minimum wage |
+| CBA and productivity incentives | 12,000 a year combined |
+
+Source: BIR digest of RR 29-2025 and published summaries. Store as effective-dated rows. Excess goes to the 90,000 "13th month and other benefits" cap.
+
+### Form 2316
+- Only the payroll master, or a user given that authority, generates the file and uploads the signed PDF.
+- Employees can only download their own uploaded, signed PDF after release.
+- The server enforces both rules. Signed PDFs must fit free storage (D1 rows are limited to 2 MB).
+
+Other rates and multipliers are unverified. Check official sources before Phase 4.

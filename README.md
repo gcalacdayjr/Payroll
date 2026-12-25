@@ -10,6 +10,8 @@ Philippine Payroll web app.
 6. Never commit real employee data or secrets.
 7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 8. Style with Tailwind in `src/styles.css`, then run `npm run css` and commit `public/style.css`.
+9. Use the latest tax issuance, checked against official sources, over the blueprint.
+10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
 **Version:** 0.7.1
 
