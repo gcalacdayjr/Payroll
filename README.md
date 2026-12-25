@@ -8,8 +8,9 @@ Philippine Payroll web app.
 4. Free plans only.
 5. Raise the number in `public/version.js` for every release that changes the app.
 6. Never commit real employee data or secrets.
+7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 
-**Version:** 0.2.0
+**Version:** 0.2.1
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -65,7 +66,7 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 - The app checks it on opening and on reconnecting.
 - A new version installs after unsaved work is stored. The upload queue is kept.
 - The server must accept uploads queued by the previous version.
-- Database changes are numbered migration files.
+- Database changes are entries in `src/schema.js`, applied by the Worker.
 
 ## Gaps and open questions
 - [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
@@ -81,7 +82,7 @@ See `CLAUDE.md`.
 
 ## Setup (once)
 1. Files are in the GitHub repository (done).
-2. In Cloudflare, create a D1 database named `payroll`. Run the SQL from `migrations/` in its console.
+2. In Cloudflare, create a D1 database named `payroll`. Tables are created automatically.
 3. Database ID is in `wrangler.jsonc` (done).
 4. Under Workers & Pages, import the repository as a Worker named `payroll`.
 5. In the Worker settings, add a secret `ACCESS_KEY` (a long random password, 30+ characters).
@@ -89,4 +90,5 @@ See `CLAUDE.md`.
 ## Changelog
 - 0.0.0: Requirements and plan written
 - 0.1.0: Employee records, access key, offline sync, auto-update
-- 0.2.0: Daily attendance. Run `migrations/0002_attendance.sql` in the D1 console
+- 0.2.0: Daily attendance. Attendance tables
+- 0.2.1: The Worker creates and updates D1 tables itself

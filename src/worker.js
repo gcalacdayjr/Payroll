@@ -1,3 +1,5 @@
+import { ensureSchema } from './schema.js';
+
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const count = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max;
@@ -27,6 +29,7 @@ export default {
     const name = pathname.slice(5);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
+    await ensureSchema(env.DB);
 
     if (req.method === 'GET') return json((await env.DB.prepare(list).all()).results);
     if (req.method !== 'PUT') return json({ error: 'Method not allowed' }, 405);

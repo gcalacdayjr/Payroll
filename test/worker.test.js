@@ -1,20 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
 
 // Minimal stand-in for D1, backed by in-memory SQLite.
 const sql = new DatabaseSync(':memory:');
-for (const f of ['0001_employees', '0002_attendance'])
-  sql.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
 const stmt = (q, args = []) => ({
   bind: (...a) => stmt(q, a),
   all: async () => ({ results: sql.prepare(q).all(...args) }),
   first: async () => sql.prepare(q).get(...args) ?? null,
   run: async () => ({ meta: { changes: Number(sql.prepare(q).run(...args).changes) } })
 });
-const env = { ACCESS_KEY: 'test-key', DB: { prepare: q => stmt(q) } };
+const env = { ACCESS_KEY: 'test-key', DB: {
+  prepare: q => stmt(q),
+  batch: async list => { for (const s of list) await s.run(); }
+} };
 
 const put = (body, key = 'test-key') => worker.fetch(new Request('https://x/api/employees', {
   method: 'PUT', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify(body)
