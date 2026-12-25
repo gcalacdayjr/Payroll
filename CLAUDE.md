@@ -9,7 +9,7 @@ Read other README sections only when needed.
 | `src/worker.js` | API: GET and PUT `/api/employees`, `/api/attendance` |
 | `src/schema.js` | D1 tables and changes, applied automatically |
 | `src/files.js`, `public/files.js` | Photos, documents, mail rotation |
-| `gas/` | Google Apps Script web apps (copied into Google by hand) |
+| `public/gas/` | Apps Script code shown in the in-app setup guide |
 | `src/company.js` | Company setup, audit log, edit permissions |
 | `src/auth.js` | Accounts, sessions, roles |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |

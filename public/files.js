@@ -66,8 +66,11 @@ async function loadScripts() {
   $('script-box').hidden = session().role !== 'admin';
   if ($('script-box').hidden) return;
   try {
-    $('script-list').replaceChildren(...(await call('scripts')).map(s => {
-      const li = item(`${s.kind}: ${s.label} `), b = document.createElement('button');
+    const list = await call('scripts'), mail = list.filter(s => s.kind === 'mail');
+    const total = k => mail.reduce((n, s) => n + s[k], 0);
+    $('mail-total').textContent = `Company email today: ${total('used')} of ${total('limit')}`;
+    $('script-list').replaceChildren(...list.map(s => {
+      const li = item(`${s.kind}: ${s.label}${s.kind === 'mail' ? ` (${s.plan}, ${s.used} of ${s.limit} today)` : ''} `), b = document.createElement('button');
       b.textContent = 'Remove';
       b.onclick = async () => { await call('scripts', { remove: s.id }).catch(err => render(err.message)); loadScripts(); };
       li.append(b); return li;
@@ -85,6 +88,20 @@ $('script').onsubmit = async ev => {
 };
 $('mail-test').onsubmit = async ev => {
   ev.preventDefault();
-  try { render('Test sent using ' + (await call('mail-test', { to: ev.target.elements.to.value })).used); }
+  try { render('Test sent using ' + (await call('mail-test', { to: ev.target.elements.to.value })).used); loadScripts(); }
   catch (err) { render(err.message); }
+};
+
+// Load the code ahead of the tap so that copying also works on iPhone.
+for (const name of ['mailer', 'storage']) {
+  const box = $('code-' + name), button = $('copy-' + name);
+  fetch(`gas/${name}.gs`).then(r => r.text()).then(t => { box.value = t; });
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(box.value); render('Code copied'); }
+    catch { box.select(); render('Select all and copy the code'); }
+  };
+}
+$('make-secret').onclick = () => {
+  const value = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+  $('secret-out').value = $('script').elements.secret.value = value;
 };

@@ -92,6 +92,9 @@ test('mail moves to the next script only when the limit is reached', async () =>
     assert.equal((await post('scripts', { kind: 'mail', label, secret: 's'.repeat(30), url: `https://script.google.com/macros/s/${id}/exec` }, admin)).status, 200);
   assert.equal((await (await post('mail-test', { to: 'a@b.co' }, admin)).json()).used, 'mail2');
   assert.equal(used.length, 2);
+  // mail1 is now marked full, so the next send goes straight to mail2.
+  await post('mail-test', { to: 'a@b.co' }, admin);
+  assert.equal(used.length, 3);
   assert.equal((await post('scripts', { kind: 'mail', label: 'x', secret: 's'.repeat(30), url: 'https://example.com/exec' }, admin)).status, 400);
   globalThis.fetch = realFetch;
 });

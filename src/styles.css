@@ -77,6 +77,11 @@
   .photo { @apply my-3 size-28 rounded-full object-cover; }
   #files-box { @apply mt-4 border-t border-line pt-4; }
   #uploads { @apply grid gap-3; }
+  .guide { @apply mb-4 rounded-2xl border border-line bg-surface p-4; }
+  .guide ol { @apply mt-3 list-decimal space-y-3 pl-5; }
+  .guide a { @apply text-accent underline; }
+  .guide textarea { @apply w-full rounded-xl border border-line bg-page p-2 font-mono text-xs; }
+  .guide input { @apply w-full; }
   .panel { @apply mb-4 grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2; }
   .list { @apply mb-4 divide-y divide-line rounded-2xl border border-line bg-surface px-4 break-words empty:hidden; }
   .list li { @apply py-2; }

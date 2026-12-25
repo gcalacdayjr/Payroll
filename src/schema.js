@@ -57,6 +57,11 @@ export const MIGRATIONS = [
       url TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, UNIQUE (company_id, kind, label))`,
     `CREATE TABLE files (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, employee_id TEXT NOT NULL, kind TEXT NOT NULL,
       name TEXT NOT NULL, mime TEXT NOT NULL, script_id TEXT NOT NULL, drive_id TEXT NOT NULL, at TEXT NOT NULL)`
+  ],
+  [
+    `ALTER TABLE gas_scripts ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'`,
+    `ALTER TABLE gas_scripts ADD COLUMN sent INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE gas_scripts ADD COLUMN window_start INTEGER NOT NULL DEFAULT 0`
   ]
 ];
 

@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.9.0
+**Version:** 0.10.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -82,8 +82,8 @@ Several companies share one database; every row has `company_id` and every query
 
 ## Google Apps Script
 Each company admin adds web app links under Company. The Worker calls them; secrets stay on the server.
-- File storage (`gas/storage.gs`): photos and documents up to 1.5 MB, private in that account's Drive, online only. The first storage script by name takes new uploads. Keep old accounts, or their files become unreachable.
-- Email (`gas/mailer.gs`): 100 recipients a day per consumer account. `mail1`, `mail2`, ... are tried in name order.
+- File storage (`public/gas/storage.gs`): photos and documents up to 1.5 MB, private in that account's Drive, online only. The first storage script by name takes new uploads. Keep old accounts, or their files become unreachable.
+- Email (`public/gas/mailer.gs`): Each script is tagged free (100 a day) or Workspace (1,500 a day); the app counts sends per company. An in-app guide under Company has copy buttons. `mail1`, `mail2`, ... are tried in name order.
 
 Setup for each script: at script.google.com create a project, paste the file, add the script property `SECRET`, deploy as Web app (Execute as Me, access Anyone), then save the link and secret in Payroll.
 
@@ -124,3 +124,4 @@ See `CLAUDE.md`.
 - 0.7.1: Access key removed from the normal sign-in screen
 - 0.8.0: Phase 1: companies, company setup, bank details, more roles, audit log and pay history
 - 0.9.0: Google Drive photo and document storage, rotating mail scripts
+- 0.10.0: Account types, daily email counts, in-app script setup guide

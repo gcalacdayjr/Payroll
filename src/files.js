@@ -5,10 +5,19 @@ const callGas = async (script, payload) => (await fetch(script.url,
 const scripts = async (db, company, kind) => (await db.prepare(
   'SELECT * FROM gas_scripts WHERE company_id = ? AND kind = ? AND active = 1 ORDER BY label').bind(company, kind).all()).results;
 
-// Uses mail1, mail2, ... in order. Moves on only when a script says it sent nothing.
+const LIMIT = { free: 100, workspace: 1500 };
+// Google counts over 24 hours from the first send.
+const usage = s => Date.now() - s.window_start < 86400000 ? s.sent : 0;
+
+// Uses mail1, mail2, ... in order. Moves on only when a script has sent nothing.
 export async function sendMail(db, company, mail) {
   for (const s of await scripts(db, company, 'mail')) {
+    const used = usage(s);
+    if (used >= LIMIT[s.plan]) continue;
     const res = await callGas(s, mail);
+    if (res.ok || res.quota)
+      await db.prepare('UPDATE gas_scripts SET sent = ?, window_start = ? WHERE id = ?')
+        .bind(res.ok ? used + 1 : LIMIT[s.plan], used ? s.window_start : Date.now(), s.id).run();
     if (res.ok) return s.label;
     if (!res.quota && res.error !== 'Wrong secret') break;
   }
@@ -27,17 +36,18 @@ export async function fileRoutes(name, req, db, me, json) {
         return json({ used: await sendMail(db, company, { to: b.to, subject: 'Payroll test email', body: 'Your mail script works.' }) });
       } catch (err) { return json({ error: err.message }, 502); }
     }
-    if (!b) return json((await db.prepare('SELECT id, kind, label, url FROM gas_scripts WHERE company_id = ? AND active = 1 ORDER BY kind, label')
-      .bind(company).all()).results);
+    if (!b) return json((await db.prepare('SELECT * FROM gas_scripts WHERE company_id = ? AND active = 1 ORDER BY kind, label')
+      .bind(company).all()).results.map(s => ({ id: s.id, kind: s.kind, label: s.label, plan: s.plan,
+        used: usage(s), limit: LIMIT[s.plan] })));
     if (b.remove) {
       await db.prepare('UPDATE gas_scripts SET active = 0 WHERE id = ? AND company_id = ?').bind(b.remove, company).run();
     } else {
-      if (!['mail', 'storage'].includes(b.kind) || !b.label?.trim() || !(b.secret?.length >= 30) ||
+      if (!['mail', 'storage'].includes(b.kind) || !b.label?.trim() || !(b.secret?.length >= 30) || !Object.hasOwn(LIMIT, b.plan ?? 'free') ||
           !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(b.url))
         return json({ error: 'Check the name, web app link and secret (30+ characters)' }, 400);
-      await db.prepare(`INSERT INTO gas_scripts (id, company_id, kind, label, url, secret) VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(company_id, kind, label) DO UPDATE SET url = excluded.url, secret = excluded.secret, active = 1`)
-        .bind(crypto.randomUUID(), company, b.kind, b.label.trim().slice(0, 40), b.url, b.secret).run();
+      await db.prepare(`INSERT INTO gas_scripts (id, company_id, kind, label, url, secret, plan) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(company_id, kind, label) DO UPDATE SET url = excluded.url, secret = excluded.secret, plan = excluded.plan, active = 1`)
+        .bind(crypto.randomUUID(), company, b.kind, b.label.trim().slice(0, 40), b.url, b.secret, b.plan ?? 'free').run();
     }
     await log(db, me, 'script', b.label || b.remove, b.remove ? 'removed' : b.kind);
     return json({ ok: true });

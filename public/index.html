@@ -70,9 +70,24 @@
       </form>
       <ul id="org-list" class="list"></ul>
       <div id="script-box"><h2>Google scripts</h2>
+        <details class="guide"><summary>How to set up a mailer or file storage</summary>
+          <ol>
+            <li>Sign in to the Google account to use, then open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> and select New project.</li>
+            <li>Delete the sample code, then paste the code you copy here.
+              <button type="button" id="copy-mailer">Copy mailer code</button> <button type="button" id="copy-storage">Copy storage code</button>
+              <details><summary>View the code</summary><label>Mailer <textarea id="code-mailer" rows="8" readonly></textarea></label><label>Storage <textarea id="code-storage" rows="8" readonly></textarea></label></details></li>
+            <li>Make a secret, then copy it. It also fills the form below.
+              <button type="button" id="make-secret">Make secret</button> <input id="secret-out" readonly aria-label="Secret"></li>
+            <li>In Apps Script, open Project Settings, find Script properties and add a property named SECRET with that value. Save.</li>
+            <li>Select Deploy, New deployment, Web app. Set Execute as to Me and Who has access to Anyone. Deploy and allow the permissions. Google may warn that the app is unverified because it is your own script.</li>
+            <li>Copy the web app link ending in /exec. Paste it below with a name such as mail1, choose the account type and save.</li>
+            <li>Send yourself a test email. Use a new secret for each script.</li>
+          </ol></details>
+        <p id="mail-total"></p>
         <form id="script" class="panel">
           <label>Use <select name="kind"><option value="mail">Email</option><option value="storage">File storage</option></select></label>
           <label>Name <input name="label" placeholder="mail1" required></label>
+          <label>Google account type <select name="plan"><option value="free">Free Gmail (100 a day)</option><option value="workspace">Google Workspace (1,500 a day)</option></select></label>
           <label>Web app link <input name="url" type="url" required></label>
           <label>Secret <input name="secret" type="password" minlength="30" autocomplete="off" required></label>
           <button class="primary">Save script</button>
