@@ -6,7 +6,7 @@ Read other README sections only when needed.
 ## Repo map
 | Path | Purpose |
 |---|---|
-| `src/worker.js` | API: GET and PUT `/api/employees` |
+| `src/worker.js` | API: GET and PUT `/api/employees`, `/api/attendance` |
 | `migrations/` | Numbered D1 schema files |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |

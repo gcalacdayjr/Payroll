@@ -13,4 +13,6 @@ input, select, button { font: inherit; padding: .4rem .6rem; }
 th, td { text-align: left; padding: .5rem; white-space: nowrap; }
 tbody tr:nth-child(odd) { background: var(--bar); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+td input { width: 6rem; }
+nav, #signout { margin-top: 1rem; }
 footer { margin-top: 2rem; font-size: .85rem; }

@@ -9,7 +9,7 @@ Philippine Payroll web app.
 5. Raise the number in `public/version.js` for every release that changes the app.
 6. Never commit real employee data or secrets.
 
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -42,8 +42,8 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 | # | Feature | Status |
 |---|---|---|
 | 1 | Login and user roles | Partial: one shared access key, no roles |
-| 2 | Employee records and pay rates | Built, untested |
-| 3 | Attendance, leave, overtime, holidays | Planned |
+| 2 | Employee records and pay rates | Built, working in production |
+| 3 | Attendance, leave, overtime, holidays | Daily sheet built, UI untested; no holidays or leave balances. Server sends the last 62 days |
 | 4 | Payroll run: gross pay, deductions, net pay | Planned |
 | 5 | SSS, PhilHealth, Pag-IBIG, withholding tax | Planned |
 | 6 | 13th month pay | Planned |
@@ -89,3 +89,4 @@ See `CLAUDE.md`.
 ## Changelog
 - 0.0.0: Requirements and plan written
 - 0.1.0: Employee records, access key, offline sync, auto-update
+- 0.2.0: Daily attendance. Run `migrations/0002_attendance.sql` in the D1 console

@@ -1,6 +1,22 @@
-const F = ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active'];
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const count = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+
+const TABLES = {
+  employees: {
+    fields: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active'],
+    list: 'SELECT * FROM employees',
+    valid: e => e.employee_no && e.name && ['monthly', 'daily', 'hourly'].includes(e.pay_type) &&
+      count(e.rate_centavos)
+  },
+  attendance: {
+    fields: ['employee_id', 'work_date', 'status', 'late_minutes', 'ot_minutes'],
+    list: "SELECT * FROM attendance WHERE work_date >= date('now', '-62 days')",
+    valid: a => a.id === `${a.employee_id}_${a.work_date}` && /^\d{4}-\d\d-\d\d$/.test(a.work_date) &&
+      ['present', 'absent', 'leave', 'restday'].includes(a.status) &&
+      count(a.late_minutes, 1440) && count(a.ot_minutes, 1440)
+  }
+};
 
 export default {
   async fetch(req, env) {
@@ -8,34 +24,30 @@ export default {
     if (!pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
     if (!env.ACCESS_KEY || req.headers.get('Authorization') !== `Bearer ${env.ACCESS_KEY}`)
       return json({ error: 'Wrong access key' }, 401);
-    if (pathname !== '/api/employees') return json({ error: 'Not found' }, 404);
+    const name = pathname.slice(5);
+    if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
+    const { fields, list, valid } = TABLES[name];
 
-    if (req.method === 'GET') {
-      const { results } = await env.DB.prepare('SELECT * FROM employees').all();
-      return json(results);
-    }
+    if (req.method === 'GET') return json((await env.DB.prepare(list).all()).results);
     if (req.method !== 'PUT') return json({ error: 'Method not allowed' }, 405);
 
-    const e = await req.json().catch(() => null);
-    if (!e || !e.id || !e.employee_no || !e.name ||
-        !['monthly', 'daily', 'hourly'].includes(e.pay_type) ||
-        !Number.isSafeInteger(e.rate_centavos) || e.rate_centavos < 0)
-      return json({ error: 'Invalid employee' }, 400);
-    e.active = e.active ? 1 : 0;
+    const r = await req.json().catch(() => null);
+    if (!r || !r.id || !valid(r)) return json({ error: 'Invalid record' }, 400);
+    if (name === 'employees') r.active = r.active ? 1 : 0;
 
-    const find = () => env.DB.prepare('SELECT * FROM employees WHERE id = ?').bind(e.id).first();
+    const find = () => env.DB.prepare(`SELECT * FROM ${name} WHERE id = ?`).bind(r.id).first();
     const old = await find();
     // A repeated upload of the same data succeeds without a second write.
-    if (old && F.every(k => old[k] === e[k])) return json(old);
+    if (old && fields.every(k => old[k] === r[k])) return json(old);
 
-    const values = F.map(k => e[k]);
+    const values = fields.map(k => r[k]);
     const now = new Date().toISOString();
     const res = old
-      ? await env.DB.prepare(`UPDATE employees SET ${F.map(k => k + ' = ?').join(', ')},
+      ? await env.DB.prepare(`UPDATE ${name} SET ${fields.map(k => k + ' = ?').join(', ')},
           rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?`)
-          .bind(...values, now, e.id, e.base_rev ?? 0).run()
-      : await env.DB.prepare(`INSERT OR IGNORE INTO employees (id, ${F.join(', ')}, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(e.id, ...values, now).run();
+          .bind(...values, now, r.id, r.base_rev ?? 0).run()
+      : await env.DB.prepare(`INSERT OR IGNORE INTO ${name} (id, ${fields.join(', ')}, updated_at)
+          VALUES (?, ${fields.map(() => '?').join(', ')}, ?)`).bind(r.id, ...values, now).run();
     const saved = await find();
     return res.meta.changes ? json(saved) : json({ error: 'conflict', server: saved }, 409);
   }

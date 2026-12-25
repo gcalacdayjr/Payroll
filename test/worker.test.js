@@ -6,7 +6,8 @@ import worker from '../src/worker.js';
 
 // Minimal stand-in for D1, backed by in-memory SQLite.
 const sql = new DatabaseSync(':memory:');
-sql.exec(readFileSync(new URL('../migrations/0001_employees.sql', import.meta.url), 'utf8'));
+for (const f of ['0001_employees', '0002_attendance'])
+  sql.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
 const stmt = (q, args = []) => ({
   bind: (...a) => stmt(q, a),
   all: async () => ({ results: sql.prepare(q).all(...args) }),
@@ -34,4 +35,12 @@ test('flags a conflicting edit', async () => {
 });
 test('rejects a fractional centavo rate', async () => {
   assert.equal((await put({ ...emp, rate_centavos: 1.5 })).status, 400);
+});
+test('saves attendance and rejects a mismatched id', async () => {
+  const send = body => worker.fetch(new Request('https://x/api/attendance', {
+    method: 'PUT', headers: { Authorization: 'Bearer test-key' }, body: JSON.stringify(body) }), env);
+  const rec = { id: 'a_2026-12-25', employee_id: 'a', work_date: '2026-12-25', status: 'present',
+    late_minutes: 5, ot_minutes: 60, base_rev: 0 };
+  assert.equal((await send(rec)).status, 200);
+  assert.equal((await send({ ...rec, id: 'wrong' })).status, 400);
 });

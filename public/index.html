@@ -12,6 +12,8 @@
     <button>Sign in</button>
   </form>
   <div id="app" hidden>
+    <nav><button id="tab-employees">Employees</button> <button id="tab-attendance">Attendance</button></nav>
+    <section id="view-employees">
     <form id="edit">
       <label>Employee no. <input name="employee_no" required></label>
       <label>Name <input name="name" required></label>
@@ -25,6 +27,14 @@
       <thead><tr><th>No.</th><th>Name</th><th>Pay type</th><th class="num">Rate</th><th>Status</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    </section>
+    <section id="view-attendance" hidden>
+      <p><label>Date <input id="date" type="date" required></label></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Name</th><th>Status</th><th>Late (min)</th><th>Overtime (min)</th><th></th></tr></thead>
+        <tbody id="days"></tbody>
+      </table></div>
+    </section>
     <button id="signout">Sign out</button>
   </div>
 </main>
