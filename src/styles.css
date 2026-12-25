@@ -4,75 +4,80 @@
 @source "../public/account.js";
 
 @theme inline {
-  --color-ink: light-dark(var(--color-slate-900), var(--color-slate-100));
+  --color-ink: light-dark(var(--color-slate-800), var(--color-slate-100));
   --color-muted: light-dark(var(--color-slate-500), var(--color-slate-400));
   --color-page: light-dark(var(--color-slate-100), var(--color-slate-950));
   --color-surface: light-dark(var(--color-white), var(--color-slate-900));
   --color-line: light-dark(var(--color-slate-200), var(--color-slate-700));
-  --color-accent: light-dark(var(--color-emerald-700), var(--color-emerald-400));
-  --color-on-accent: light-dark(var(--color-white), var(--color-emerald-950));
-  --color-soft: light-dark(var(--color-emerald-50), var(--color-emerald-950));
+  --color-accent: light-dark(var(--color-blue-600), var(--color-blue-400));
+  --color-soft: light-dark(var(--color-blue-100), var(--color-blue-950));
 }
-
 @layer base {
   :root { color-scheme: light dark; }
   [hidden] { display: none !important; }
-  body { @apply bg-page text-ink font-sans text-sm; }
-  header { @apply sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface px-4 py-3; }
-  h1 { @apply mr-auto text-lg font-semibold tracking-tight; }
-  h2 { @apply mb-4 text-lg font-semibold; }
-  main { @apply mx-auto max-w-5xl p-4; }
-  footer { @apply p-6 text-center text-xs text-muted; }
-  input, select, button { @apply min-h-10 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-accent; }
-  button { @apply cursor-pointer text-sm font-medium; }
+  body { @apply bg-page font-sans text-sm text-ink; }
+  h1 { @apply mr-auto text-xl font-bold; }
+  h2 { @apply text-xl font-bold; }
+  svg { @apply size-6 shrink-0; }
+  input, select, button { @apply min-h-11 rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-accent; }
+  button { @apply cursor-pointer text-sm font-semibold; }
   label { @apply grid gap-1 text-muted; }
   table { @apply w-full border-collapse; }
-  th, td { @apply whitespace-nowrap border-b border-line px-4 py-2.5 text-left; }
-  th { @apply text-xs font-medium text-muted; }
-  tbody tr:last-child td { @apply border-b-0; }
-  summary { @apply w-full cursor-pointer font-medium text-ink; }
-  details { @apply border-b border-line py-3; }
+  th, td { @apply whitespace-nowrap border-b border-line px-4 py-3 text-left; }
+  th { @apply text-xs font-semibold uppercase text-muted; }
+  summary { @apply w-full cursor-pointer font-semibold text-ink; }
 }
-
 @layer components {
+  header { @apply sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface px-4 py-3; padding-top: max(0.75rem, env(safe-area-inset-top)); }
+  .logo { @apply grid size-11 place-items-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-600/30; }
+  .avatar { @apply grid size-11 place-items-center rounded-full border-0 bg-soft p-0 font-bold text-accent; }
+  .avatar.big { @apply size-24 text-3xl; }
   #status { @apply rounded-full bg-soft px-3 py-1 text-xs empty:hidden; }
-  .primary { @apply border-accent bg-accent text-on-accent; }
+  main { @apply mx-auto max-w-3xl p-4; padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+  footer { @apply hidden; }
+  nav { @apply fixed inset-x-0 bottom-0 z-10 flex justify-center gap-1 border-t border-line bg-surface px-2 pt-2; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  nav button { @apply flex max-w-32 flex-1 flex-col items-center gap-1 rounded-2xl border-0 bg-transparent px-1 text-xs text-muted aria-[current=true]:bg-soft aria-[current=true]:text-accent; }
+  .fab { @apply fixed right-4 z-20 grid size-16 place-items-center rounded-full border-0 bg-blue-600 p-0 text-4xl font-light text-white shadow-lg shadow-blue-600/40; bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .primary { @apply border-blue-600 bg-blue-600 text-white; }
+  .danger { @apply mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border-0 bg-red-600 py-4 text-lg text-white; }
   .check { @apply flex items-center gap-2; }
-  .check input { @apply min-h-0 size-4 accent-accent; }
-  #login { @apply mx-auto mt-24 grid max-w-sm gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm; }
-  nav { @apply inline-flex gap-1 rounded-xl bg-soft p-1; }
-  nav button { @apply border-0 bg-transparent aria-[current=true]:bg-surface aria-[current=true]:text-accent aria-[current=true]:shadow-sm; }
-  .bar { @apply my-4 flex items-end justify-between gap-4; }
-  .scroll { @apply overflow-x-auto rounded-xl border border-line bg-surface shadow-sm; }
+  .check input { @apply size-5 min-h-0 accent-blue-600; }
+  #login { @apply mx-auto mt-16 grid max-w-sm gap-4 rounded-3xl border border-line bg-surface p-6 shadow-sm; }
+  .hero { @apply flex items-center gap-4 border-b border-line py-4; }
+  .hero p { @apply text-base text-muted; }
+  .stats { @apply grid grid-cols-3 divide-x divide-line border-b border-line py-4 text-center; }
+  .stats dd { @apply text-2xl font-bold; }
+  .stats dt { @apply text-xs font-semibold uppercase tracking-wide text-muted; }
+  .row { @apply flex w-full items-center gap-4 rounded-none border-0 border-b border-line bg-transparent px-2 py-4 text-base; }
+  details.row { @apply block; }
+  details.row summary { @apply flex items-center gap-4; }
+  .row svg { @apply text-muted; }
+  #password-form { @apply mt-4 grid gap-3; }
+  .bar { @apply my-2 flex items-end gap-4; }
+  .scroll { @apply overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm; }
   tbody:empty::after { content: "No employees yet."; @apply block p-4 text-muted; }
-  td button { @apply border-0 bg-transparent px-1 text-accent; }
-  td input { @apply w-24; }
-  td[data-s="Active"] { @apply text-accent; }
+  td button { @apply border-0 bg-transparent px-1 text-base text-accent; }
+  td input { @apply w-28; }
+  td[data-s="Active"] { @apply text-green-600; }
   td[data-s="Inactive"] { @apply text-muted; }
   .num { @apply text-right tabular-nums; }
-  dialog { @apply m-auto max-h-[90dvh] w-[min(40rem,calc(100%-1rem))] rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50; }
+  dialog { @apply m-auto max-h-[90dvh] w-[min(40rem,calc(100%-1rem))] rounded-3xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50; }
+  dialog h2 { @apply mb-4; }
   #edit { @apply grid grid-cols-1 gap-3 sm:grid-cols-2; }
   #profile, .actions { @apply col-span-full; }
   .actions { @apply flex justify-end gap-2; }
-  details[open] { @apply flex flex-wrap gap-3; }
-}
-
-@layer components {
-  header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
-  main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-  #user { @apply my-4 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2; }
-  #accounts, #my-days { @apply divide-y divide-line rounded-xl border border-line bg-surface px-4 empty:hidden; }
+  #profile details { @apply border-b border-line py-3; }
+  #profile details[open] { @apply flex flex-wrap gap-3; }
+  #user { @apply mb-4 grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2; }
+  #accounts, #my-days { @apply divide-y divide-line rounded-2xl border border-line bg-surface px-4 empty:hidden; }
   #accounts li, #my-days li { @apply py-2; }
-  #me { @apply mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-line bg-surface p-4; }
-  dt { @apply text-muted first-letter:uppercase; }
+  #me { @apply mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4; }
+  #me dt { @apply text-muted first-letter:uppercase; }
   @media (width < 40rem) {
-    nav { @apply fixed inset-x-0 bottom-0 z-10 flex justify-around rounded-none border-t border-line bg-surface; padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
-    nav button { @apply min-h-12 flex-1; }
     thead { display: none; }
     table, tbody, tr, td { display: block; }
     tr { @apply border-b border-line py-2; }
     td { @apply flex items-center justify-between gap-4 border-0 py-1; }
     td::before { content: attr(data-label); @apply text-xs text-muted; }
-    td input { @apply w-28; }
   }
 }

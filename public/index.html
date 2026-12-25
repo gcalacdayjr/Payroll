@@ -2,13 +2,13 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#047857">
+<meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Payroll</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
-<header><h1>Payroll</h1><p id="status" role="status"></p><button id="install" hidden>Install app</button><button id="signout" hidden>Sign out</button></header>
+<header><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14v4M3 7v12h18V9H5a2 2 0 0 1-2-2ZM16 14h2"/></svg></span><h1 id="title">Payroll</h1><p id="status" role="status"></p><button id="avatar" class="avatar" aria-label="Profile" hidden></button></header>
 <main>
   <form id="login" hidden>
     <h2>Sign in</h2>
@@ -20,9 +20,9 @@
     <p id="ios-hint" hidden>To install on iPhone or iPad: in Safari, tap Share, then Add to Home Screen.</p>
   </form>
   <div id="app" hidden>
-    <nav><button id="tab-employees">Employees</button><button id="tab-attendance">Attendance</button><button id="tab-users">Accounts</button><button id="tab-me">My record</button></nav>
+    <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
     <section id="view-employees">
-    <div class="bar"><span></span><button id="add" class="primary">Add employee</button></div>
+    <button id="add" class="fab" aria-label="Add employee">+</button>
     <dialog id="dialog"><h2>Employee</h2>
     <form id="edit">
       <label>Employee no. <input name="employee_no" required></label>
@@ -56,6 +56,16 @@
         <button class="primary">Save account</button>
       </form>
       <ul id="accounts"></ul>
+    </section>
+    <section id="view-profile" hidden>
+      <div class="hero"><span id="big-avatar" class="avatar big"></span><div><h2 id="my-name"></h2><p id="my-user"></p></div></div>
+      <dl class="stats"><div><dd id="s-employees">0</dd><dt>Employees</dt></div><div><dd id="s-active">0</dd><dt>Active</dt></div><div><dd id="s-waiting">0</dd><dt>To upload</dt></div></dl>
+      <details class="row"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg>Change password</summary>
+        <form id="password-form"><label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+        <label>New password <input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button class="primary">Save password</button></form></details>
+      <button id="install" class="row" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+      <button id="signout" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9M7 6a8 8 0 1 0 10 0"/></svg>Log out</button>
     </section>
     <section id="view-me" hidden><dl id="me"></dl><h2>My attendance</h2><ul id="my-days"></ul></section>
   </div>

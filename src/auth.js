@@ -48,6 +48,17 @@ export async function authRoutes(path, req, env, json) {
     await db.prepare('DELETE FROM sessions WHERE token = ?').bind(await sha(req.headers.get('Authorization').slice(7))).run();
     return json({ ok: true });
   }
+  if (path === 'password') {
+    const u = await db.prepare('SELECT hash FROM users WHERE username = ?').bind(me.username).first();
+    if (!/^[0-9a-f]{64}$/.test(b?.next) || u.hash !== await sha(me.username + b.proof))
+      return json({ error: 'Current password is wrong' }, 403);
+    await db.batch([
+      db.prepare('UPDATE users SET hash = ? WHERE username = ?').bind(await sha(me.username + b.next), me.username),
+      db.prepare('DELETE FROM sessions WHERE username = ? AND token != ?')
+        .bind(me.username, await sha(req.headers.get('Authorization').slice(7)))
+    ]);
+    return json({ ok: true });
+  }
   // users
   if (me.role === 'employee') return json({ error: 'Not allowed' }, 403);
   if (!b) return json((await db.prepare('SELECT username, role, employee_id, active FROM users').all())

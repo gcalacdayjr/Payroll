@@ -68,3 +68,9 @@ test('HR cannot create an admin', async () => {
   const { token } = await (await post('login', { username: 'hr1', proof })).json();
   assert.equal((await post('users', { username: 'evil', proof, role: 'admin', active: true }, token)).status, 403);
 });
+test('changing a password needs the current one', async () => {
+  const next = 'b'.repeat(64);
+  assert.equal((await post('password', { proof: next, next }, admin)).status, 403);
+  assert.equal((await post('password', { proof, next }, admin)).status, 200);
+  assert.equal((await post('login', { username: 'boss', proof: next })).status, 200);
+});

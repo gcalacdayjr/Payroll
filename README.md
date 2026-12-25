@@ -11,7 +11,7 @@ Philippine Payroll web app.
 7. Database changes are appended to `src/schema.js`. No manual D1 console steps.
 8. Style with Tailwind in `src/styles.css`, then run `npm run css` and commit `public/style.css`.
 
-**Version:** 0.6.0
+**Version:** 0.7.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -69,13 +69,16 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 - The server must accept uploads queued by the previous version.
 - Database changes are entries in `src/schema.js`, applied by the Worker.
 
+## Interface style
+Mobile-app look: blue accent, top bar with logo and avatar, bottom icon tabs, round + button, Profile page with red Log out.
+
 ## Gaps and open questions
 - [ ] 201 files hold sensitive data: saved data on devices is not encrypted
 - [ ] Scanned document storage (D1 rows are limited to 2 MB)
 - [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
 - [ ] Number of employees, pay frequency, pay types (monthly, daily, hourly)
 - [ ] Number of users, devices and companies
-- [ ] Test sign-in CPU time in production; users cannot change their own password yet (HR/admin resets it)
+- [ ] Test sign-in CPU time in production; forgotten passwords are reset by HR/admin
 - [ ] Protection of salary and ID data stored on offline devices (Data Privacy Act)
 - [ ] Large payroll runs may need batching (50 queries per request)
 - [ ] Backup routine beyond the 7-day recovery window
@@ -99,3 +102,4 @@ See `CLAUDE.md`.
 - 0.4.0: Modern interface, pop-up employee form
 - 0.5.0: Tailwind CSS
 - 0.6.0: Accounts and roles, mobile layout, installable on Android and iOS
+- 0.7.0: New interface style, Profile page, change password

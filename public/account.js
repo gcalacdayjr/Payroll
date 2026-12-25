@@ -1,9 +1,11 @@
 const session = () => JSON.parse(localStorage.getItem('session') || 'null');
 const key = () => session()?.token;
-const VIEWS = { admin: ['employees', 'attendance', 'users'], hr: ['employees', 'attendance', 'users'], employee: ['me'] };
+const VIEWS = { admin: ['employees', 'attendance', 'users', 'profile'], hr: ['employees', 'attendance', 'users', 'profile'], employee: ['me', 'profile'] };
+const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', profile: 'My Profile' };
 
 function view(name) {
-  for (const t of ['employees', 'attendance', 'users', 'me']) {
+  $('title').textContent = TABS[name];
+  for (const t of Object.keys(TABS)) {
     $('view-' + t).hidden = t !== name;
     $('tab-' + t).setAttribute('aria-current', t === name);
     $('tab-' + t).hidden = !VIEWS[session()?.role]?.includes(t);
@@ -13,7 +15,13 @@ function view(name) {
 function show() {
   const s = session();
   $('login').hidden = !!s;
-  $('app').hidden = $('signout').hidden = !s;
+  $('app').hidden = $('avatar').hidden = !s;
+  if (!s) $('title').textContent = 'Payroll';
+  if (s) {
+    $('avatar').textContent = $('big-avatar').textContent = s.username.slice(0, 2).toUpperCase();
+    $('my-user').textContent = `@${s.username} (${s.role})`;
+    document.querySelector('.stats').hidden = s.role === 'employee';
+  }
   if (s) view(VIEWS[s.role][0]);
 }
 
@@ -100,6 +108,10 @@ $('user').onsubmit = async ev => {
 
 function renderMe(employees, records) {
   const me = employees.find(e => e.id === session()?.employee_id);
+  $('my-name').textContent = me?.name ?? session()?.username ?? '';
+  $('s-employees').textContent = employees.length;
+  $('s-active').textContent = employees.filter(e => e.active).length;
+  $('s-waiting').textContent = [...employees, ...records].filter(e => e.dirty).length;
   const rows = me ? [['Name', me.name], ['Employee no.', me.employee_no],
     ...Object.entries(JSON.parse(me.profile || '{}')).map(([k, v]) => [LABELS[k] ?? k.replaceAll('_', ' '), v === true ? 'on file' : v])] : [];
   $('me').replaceChildren(...rows.flatMap(([k, v]) => [
@@ -110,7 +122,17 @@ function renderMe(employees, records) {
       { textContent: `${r.work_date}: ${r.status}, late ${r.late_minutes} min, overtime ${r.ot_minutes} min` })));
 }
 
-for (const t of ['employees', 'attendance', 'users', 'me']) $('tab-' + t).onclick = () => view(t);
+for (const t of Object.keys(TABS)) $('tab-' + t).onclick = () => view(t);
+$('avatar').onclick = () => view('profile');
+$('password-form').onsubmit = async ev => {
+  ev.preventDefault();
+  const f = ev.target.elements, { username } = session();
+  try {
+    await call('password', { proof: await proof(username, f.current.value), next: await proof(username, f.next.value) });
+    ev.target.reset();
+    render('Password changed');
+  } catch (err) { render(err.message); }
+};
 addEventListener('beforeinstallprompt', ev => {
   ev.preventDefault();
   $('install').hidden = false;

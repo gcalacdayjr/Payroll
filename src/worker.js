@@ -28,7 +28,7 @@ export default {
     if (!pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
     const name = pathname.slice(5);
     await ensureSchema(env.DB);
-    if (['setup', 'login', 'logout', 'users'].includes(name)) return authRoutes(name, req, env, json);
+    if (['setup', 'login', 'logout', 'users', 'password'].includes(name)) return authRoutes(name, req, env, json);
     const user = await currentUser(req, env.DB);
     if (!user) return json({ error: 'Please sign in again' }, 401);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
