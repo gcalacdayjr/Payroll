@@ -16,6 +16,7 @@ Read other README sections only when needed.
 | `public/menu.js` | Full-screen app drawer and back navigation (add new functions to TILES) |
 | `public/toast.js`, `public/forms.js` | Toasts; form labels, validation and inline errors |
 | `public/time.js` | Holidays and time computation |
+| `src/review.js`, `public/approvals.js` | Approval of overtime and corrections |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |

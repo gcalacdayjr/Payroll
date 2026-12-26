@@ -1,6 +1,7 @@
 import { ensureSchema } from './schema.js';
 import { authRoutes, currentUser } from './auth.js';
 import { payrunRoutes } from './payrun.js';
+import { markReview, approvalRoutes } from './review.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -38,6 +39,7 @@ export default {
     if (!user) return json({ error: 'Please sign in again' }, 401);
     if (['scripts', 'mail-test', 'files'].includes(name)) return fileRoutes(name, req, env.DB, user, json);
     if (name === 'payruns') return payrunRoutes(req, env.DB, user, json);
+    if (name === 'approvals') return approvalRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
@@ -93,6 +95,7 @@ export default {
         .map(k => [k, k === 'profile' ? 'updated' : [old?.[k] ?? null, r[k]]]));
       await log(env.DB, user, name, r.id, JSON.stringify(changed));
     }
+    if (res.meta.changes && name === 'attendance') return json(await markReview(env.DB, user, old, saved));
     return res.meta.changes ? json(saved) : json({ error: 'conflict', server: saved }, 409);
   }
 };

@@ -125,7 +125,7 @@ function dayRow(e, date, records, label, heading) {
       if (!old && k !== 'status') status.value = 'present';
       const next = { late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
         work_date: date, status: status.value || 'present', [k]: value, error: null,
-        dirty: true, stamp: crypto.randomUUID() };
+        review: '', dirty: true, stamp: crypto.randomUUID() };
       // Times fill in late, undertime, overtime and night minutes from the employee's shift.
       if (k.startsWith('time_')) {
         const found = orgList().find(o => o.type === 'shift' && o.name === profile.shift)?.details.match(/^(.{5})-(.{5}) (\d+)$/);
@@ -148,7 +148,8 @@ function dayRow(e, date, records, label, heading) {
   const note = tr.insertCell();
   note.textContent = rec?.conflict ? `Conflict (server: ${rec.conflict.status}, late ${rec.conflict.late_minutes}, OT ${rec.conflict.ot_minutes}) `
     : rec?.error || (rec?.dirty ? 'Waiting to upload' : '');
-  const extra = [rec?.undertime_minutes && `Undertime ${rec.undertime_minutes}m`, rec?.night_minutes && `Night ${rec.night_minutes}m`].filter(Boolean);
+  const extra = [rec?.review && { pending: 'Pending approval', approved: 'Approved', rejected: 'Rejected' }[rec.review],
+    rec?.undertime_minutes && `Undertime ${rec.undertime_minutes}m`, rec?.night_minutes && `Night ${rec.night_minutes}m`].filter(Boolean);
   if (extra.length) note.prepend(el('small', extra.join(' · '), 'day-note'));
   if (rec?.conflict) note.append(...keepOrTake(rec, 'attendance'));
   return tr;

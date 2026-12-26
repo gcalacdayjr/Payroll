@@ -74,6 +74,11 @@ export const MIGRATIONS = [
     `ALTER TABLE attendance ADD COLUMN time_out TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE attendance ADD COLUMN undertime_minutes INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE attendance ADD COLUMN night_minutes INTEGER NOT NULL DEFAULT 0`
+  ],
+  [
+    `ALTER TABLE attendance ADD COLUMN review TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE attendance ADD COLUMN changed_by TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE attendance ADD COLUMN previous TEXT NOT NULL DEFAULT ''`
   ]
 ];
 

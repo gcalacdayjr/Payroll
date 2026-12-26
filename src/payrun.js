@@ -10,7 +10,7 @@ async function unpaid(db, company, group, from, to) {
   const all = async q => (await db.prepare(q).bind(...[company, from, to].slice(0, q.split('?').length - 1)).all()).results;
   const [employees, present, paid] = [
     await all('SELECT id, employee_no, name, pay_type, profile FROM employees WHERE company_id = ? AND active = 1'),
-    await all("SELECT employee_id, work_date FROM attendance WHERE company_id = ? AND work_date BETWEEN ? AND ? AND status = 'present'"),
+    await all("SELECT employee_id, work_date FROM attendance WHERE company_id = ? AND work_date BETWEEN ? AND ? AND status = 'present' AND review != 'pending'"),
     await all('SELECT employee_id, work_date FROM paid_days WHERE company_id = ? AND work_date BETWEEN ? AND ?')
   ];
   const key = x => `${x.employee_id} ${x.work_date}`, done = new Set(paid.map(key)), worked = new Set(present.map(key));
@@ -43,6 +43,10 @@ export async function payrunRoutes(req, db, me, json) {
   if (!b?.group || !day.test(b.from) || !day.test(b.to) || b.from > b.to || Date.parse(b.to) - Date.parse(b.from) > 61 * 86400000)
     return json({ error: 'Choose a pay group and a period of up to 62 days' }, 400);
   const rows = await unpaid(db, company, b.group, b.from, b.to);
+  if (await db.prepare(`SELECT 1 AS x FROM attendance a JOIN employees e ON e.id = a.employee_id WHERE a.company_id = ?
+      AND a.review = 'pending' AND a.work_date BETWEEN ? AND ? AND json_extract(e.profile, '$.pay_group') = ?`)
+      .bind(company, b.from, b.to, b.group).first())
+    return json({ error: 'Approve or reject the pending attendance for this period first' }, 409);
   if (b.preview) return json(rows.map(({ days, ...r }) => ({ ...r, days: days.length })));
   const pairs = rows.flatMap(r => r.days.map(d => [r.id, d]));
   if (!pairs.length) return json({ error: 'No unpaid days in this period' }, 400);

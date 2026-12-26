@@ -5,17 +5,19 @@ const VIEWS = { admin: ['employees', 'attendance', 'users', 'company', 'profile'
   manager: ['attendance', 'profile'], timekeeper: ['attendance', 'profile'], employee: ['me', 'profile'] };
 for (const role of ['admin', 'hr', 'manager', 'timekeeper']) VIEWS[role].push('daily');
 for (const role of ['admin', 'payroll', 'approver']) VIEWS[role].push('payruns');
-const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', daily: 'Daily Entry', payruns: 'Pay Runs', company: 'Company', profile: 'My Profile' };
+for (const role of ['admin', 'approver']) VIEWS[role].push('approvals');
+const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', daily: 'Daily Entry', payruns: 'Pay Runs', approvals: 'Approvals', company: 'Company', profile: 'My Profile' };
 
 function view(name) {
   $('title').textContent = TABS[name];
   for (const t of Object.keys(TABS)) {
     $('view-' + t).hidden = t !== name;
     $('tab-' + t).setAttribute('aria-current', t === name);
-    $('tab-' + t).hidden = ['users', 'company', 'daily', 'payruns'].includes(t) || !VIEWS[session()?.role]?.includes(t);
+    $('tab-' + t).hidden = ['users', 'company', 'daily', 'payruns', 'approvals'].includes(t) || !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
   if (name === 'payruns') loadRuns();
+  if (name === 'approvals') loadApprovals();
   if (name === 'company') { loadCompany(); loadScripts(); }
   if (name === 'me') renderFiles(session().employee_id, $('my-files'), $('my-photo'));
   const role = session()?.role;

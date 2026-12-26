@@ -120,3 +120,18 @@ test('computes late, undertime, overtime and night minutes', async () => {
   assert.deepEqual(compute('22:00', '06:00', { start: '22:00', end: '06:00', rest: 60 }),
     { late_minutes: 0, undertime_minutes: 0, ot_minutes: 0, night_minutes: 480 });
 });
+test('overtime needs a second person to approve', async () => {
+  await put({ id: 'o', employee_no: '10', name: 'OT Person', pay_type: 'daily', rate_centavos: 100, active: 1, base_rev: 0 });
+  const send = (path, method, body, token = admin) => worker.fetch(new Request('https://x/api/' + path, {
+    method, headers: { Authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) }), env);
+  const saved = await (await send('attendance', 'PUT', { id: 'o_2026-01-20', employee_id: 'o', work_date: '2026-01-20',
+    status: 'present', late_minutes: 0, ot_minutes: 120, base_rev: 0 })).json();
+  assert.equal(saved.review, 'pending');
+  const decide = token => send('approvals', 'POST', { id: saved.id, rev: saved.rev, approve: false }, token);
+  await post('users', { username: 'boss2', proof, role: 'approver', active: true }, admin);
+  assert.equal((await decide(admin)).status, 403);
+  const { token } = await (await post('login', { username: 'boss2', proof })).json();
+  assert.equal((await decide(token)).status, 200);
+  const rows = await (await send('attendance', 'GET')).json();
+  assert.equal(rows.find(r => r.id === saved.id)?.ot_minutes ?? 0, 0);
+});
