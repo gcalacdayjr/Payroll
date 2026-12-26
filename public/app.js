@@ -96,7 +96,7 @@ function dayRow(e, date, records, label, heading) {
   const tr = document.createElement('tr');
   Object.assign(tr.insertCell(), { textContent: label }).dataset.label = heading;
   const status = document.createElement('select');
-  status.append(new Option('not recorded', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
+  status.append(new Option('—', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
   status.value = rec?.status ?? '';
   const number = k => Object.assign(document.createElement('input'),
     { type: 'number', min: 0, max: 1440, step: 1, value: rec?.[k] ?? 0 });
@@ -163,11 +163,17 @@ function renderPeriod(employees, records) {
   $('att-detail').hidden = !e;
   if (!e) {
     const list = employees.filter(x => x.active || rows.some(r => r.employee_id === x.id));
-    $('summary').replaceChildren(...list.map(x => {
-      const mine = rows.filter(r => r.employee_id === x.id), b = el('button', '', 'card');
-      const flag = mine.some(r => r.conflict || r.error) ? ' · needs review' : mine.some(r => r.dirty) ? ' · waiting to upload' : '';
-      const box = el('span', '', 'chips'); box.append(...chips(mine));
-      b.append(el('strong', `${x.name} · ${x.employee_no}${flag}`), box);
+    const line = (tag, cells) => {
+      const row = el(tag, '', 'line');
+      row.append(...cells.map(c => el('span', String(c))));
+      return row;
+    };
+    const head = el('li', ''); head.append(line('div', ['Employee', 'Pres', 'Abs', 'Leave', 'Late', 'OT h']));
+    $('summary').replaceChildren(head, ...list.map(x => {
+      const mine = rows.filter(r => r.employee_id === x.id), t = Object.fromEntries(totals(mine));
+      const flag = mine.some(r => r.conflict || r.error) ? ' ⚠' : mine.some(r => r.dirty) ? ' ↑' : '';
+      const b = line('button', [x.name + flag, t.Present, t.Absent, t.Leave,
+        t['Late min'] ? `${t['Late days']} (${t['Late min']}m)` : 0, t['OT hours']]);
       b.onclick = () => pick(x.id);
       const li = el('li', ''); li.append(b); return li;
     }));

@@ -113,8 +113,12 @@
   #stepper { @apply flex items-center justify-between gap-2 text-center; }
   #stepper button { @apply w-12 text-2xl; }
   #custom { @apply grid grid-cols-2 gap-3; }
-  #summary { @apply grid gap-3; }
-  #summary button { @apply grid w-full gap-3 text-left text-base; }
+  #summary { @apply divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface; }
+  .line { @apply grid w-full grid-cols-[minmax(0,1fr)_repeat(3,2.25rem)_3.5rem_2rem] items-center gap-1 rounded-none border-0 bg-transparent px-3 py-3 text-center text-sm font-normal; }
+  .line span:first-child { @apply break-words text-left font-semibold; }
+  div.line { @apply text-[0.65rem] font-bold uppercase text-muted; }
+  div.line span:first-child { @apply font-bold; }
+  button.line { @apply min-h-12 active:bg-soft; }
   .chips, #att-total { @apply grid grid-cols-4 gap-2; }
   .chip { @apply grid rounded-xl bg-page p-2 text-center text-xs font-normal text-muted; }
   .chip b { @apply text-lg text-ink; }
@@ -135,3 +139,15 @@
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(1rem); } }
+
+@layer components {
+  #period-table { display: table; }
+  #period-table thead { display: table-header-group; }
+  #period-table tbody { display: table-row-group; }
+  #period-table tr { display: table-row; }
+  #period-table th, #period-table td { @apply table-cell border-b border-line px-1 py-1 align-middle text-sm; }
+  #period-table td::before { content: none; }
+  #period-table select { @apply w-28 px-1 text-sm; }
+  #period-table input { @apply w-14 px-1 text-center text-sm; }
+  #period-table td:last-child { @apply whitespace-normal text-xs; }
+}

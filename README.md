@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.13.0
+**Version:** 0.13.1
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -128,3 +128,4 @@ See `CLAUDE.md`.
 - 0.11.0: Full-screen app drawer, back navigation, full-screen forms on phones
 - 0.12.0: Employees screen is a search with suggestions showing one record at a time
 - 0.13.0: Attendance is a summary per cut-off with daily detail per employee; the all-employee sheet is Menu > Daily Entry. Sync every 10 minutes
+- 0.13.1: Attendance summary and daily details shown as compact lists
