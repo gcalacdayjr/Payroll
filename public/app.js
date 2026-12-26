@@ -69,26 +69,7 @@ const api = (store, method, body) => fetch('/api/' + store, {
 
 async function render(message) {
   const list = (await all()).sort((a, b) => a.name.localeCompare(b.name));
-  $('rows').replaceChildren(...list.map(e => {
-    const tr = document.createElement('tr');
-    const cells = [e.employee_no, e.name, e.pay_type,
-      (e.rate_centavos / 100).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' }),
-      e.conflict ? 'Conflict' : e.error ? e.error : e.dirty ? 'Waiting to upload' : e.active ? 'Active' : 'Inactive'];
-    cells.forEach((text, i) => {
-      const td = tr.insertCell();
-      td.dataset.label = ['No.', 'Name', 'Pay type', 'Rate', 'Status'][i];
-      if (i === 3) td.className = 'num';
-      if (i === 4) td.dataset.s = text;
-      if (i === 1) {
-        const b = document.createElement('button');
-        b.textContent = text;
-        b.onclick = () => edit(e);
-        td.append(b);
-      } else td.textContent = text;
-    });
-    if (e.conflict) tr.insertCell().append(...keepOrTake(e, 'employees'));
-    return tr;
-  }));
+  renderPeople(list);
   const records = await all('attendance');
   renderAttendance(list, records);
   renderMe(list, records);
@@ -186,6 +167,79 @@ async function sync() {
   if (again) { again = false; if (!message) sync(); }
 }
 
+let selected = null, people = [];
+const peso = c => (c / 100).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+const statusOf = e => e.conflict ? 'Conflict' : e.error || (e.dirty ? 'Waiting to upload' : e.active ? 'Active' : 'Inactive');
+const el = (tag, textContent, className = '') => Object.assign(document.createElement(tag), { textContent, className });
+const canEdit = () => ['admin', 'hr', 'payroll'].includes(session()?.role);
+
+function renderPeople(list) {
+  people = list;
+  showMatches();
+  const e = list.find(x => x.id === selected);
+  $('person').hidden = !e;
+  $('pick').hidden = !!e;
+  $('pick').textContent = list.length ? 'Type a name or employee number to view a record.' : 'No employees yet.';
+  const conflicts = list.filter(x => x.conflict).length;
+  if (!e && conflicts) $('pick').textContent += ` ${conflicts} record(s) need review: search "conflict".`;
+  if (!e) return;
+  const data = JSON.parse(e.profile || '{}');
+  const card = (title, rows) => {
+    const box = el('div', '', 'card'), dl = el('dl', '');
+    for (const [k, v] of rows) dl.append(el('dt', k), el('dd', v));
+    box.append(el('h3', title), dl);
+    return box;
+  };
+  const head = el('div', '', 'person-head');
+  head.append(el('h2', e.name), el('p', `${e.employee_no} · ${statusOf(e)}`));
+  const parts = [head];
+  if (e.conflict) {
+    const box = el('div', `The server has a different version: ${e.conflict.name}, ${peso(e.conflict.rate_centavos)}. `, 'card');
+    box.append(...keepOrTake(e, 'employees'));
+    parts.push(box);
+  }
+  if (canEdit()) {
+    const b = el('button', 'Edit record', 'primary w-full');
+    b.onclick = () => edit(e);
+    parts.push(b);
+  }
+  parts.push(card('Pay', [['Pay type', e.pay_type], ['Rate', peso(e.rate_centavos)]]));
+  for (const [title, fields] of Object.entries(PROFILE)) {
+    const rows = Object.keys(fields).filter(k => data[k])
+      .map(k => [LABELS[k] ?? k[0].toUpperCase() + k.slice(1).replaceAll('_', ' '), data[k] === true ? 'On file' : data[k]]);
+    if (rows.length) parts.push(card(title, rows));
+  }
+  $('person-info').replaceChildren(...parts);
+}
+
+const found = () => {
+  const words = $('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return people.filter(e => words.every(w => `${e.employee_no} ${e.name} ${e.conflict ? 'conflict' : ''}`.toLowerCase().includes(w)));
+};
+function showMatches() {
+  const list = found(), typed = !!$('find').value.trim();
+  $('matches').hidden = !typed;
+  $('matches').replaceChildren(...list.slice(0, 8).map(e => {
+    const b = el('button', `${e.employee_no} · ${e.name}${statusOf(e) === 'Active' ? '' : ` (${statusOf(e)})`}`);
+    b.type = 'button';
+    b.onclick = () => choose(e.id);
+    const li = el('li', ''); li.append(b); return li;
+  }));
+  if (typed && !list.length) $('matches').append(el('li', 'No match'));
+  if (list.length > 8) $('matches').append(el('li', `${list.length - 8} more. Keep typing.`));
+}
+const loadPerson = () => renderFiles(selected && canEdit() ? selected : null, $('person-files'), $('person-photo'));
+function choose(id) {
+  selected = id;
+  $('find').value = '';
+  $('find').blur();
+  renderPeople(people);
+  loadPerson();
+}
+$('find').oninput = showMatches;
+$('find').onkeydown = ev => { if (ev.key === 'Enter' && found()[0]) choose(found()[0].id); };
+
 function edit(e) {
   editing = e.id;
   for (const k of ['employee_no', 'name', 'pay_type']) form[k].value = e[k];
@@ -200,7 +254,7 @@ form.onsubmit = async ev => {
   ev.preventDefault();
   const old = editing && await get(editing);
   await put({
-    id: editing || crypto.randomUUID(),
+    id: (selected = editing || crypto.randomUUID()),
     employee_no: form.employee_no.value.trim(), name: form.elements.name.value.trim(),
     pay_type: form.pay_type.value, rate_centavos: Math.round(Number(form.rate.value) * 100),
     active: form.active.checked ? 1 : 0, profile: readProfile(),
@@ -216,7 +270,7 @@ form.onreset = () => {
 };
 $('add').onclick = () => { form.reset(); loadFiles(null); $('dialog').showModal(); };
 $('cancel').onclick = () => $('dialog').close();
-$('dialog').onclose = () => form.reset();
+$('dialog').onclose = () => { form.reset(); loadPerson(); };
 const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();

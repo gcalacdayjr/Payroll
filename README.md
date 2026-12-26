@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.11.0
+**Version:** 0.12.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -126,3 +126,4 @@ See `CLAUDE.md`.
 - 0.9.0: Google Drive photo and document storage, rotating mail scripts
 - 0.10.0: Account types, daily email counts, in-app script setup guide
 - 0.11.0: Full-screen app drawer, back navigation, full-screen forms on phones
+- 0.12.0: Employees screen is a search with suggestions showing one record at a time

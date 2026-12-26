@@ -22,6 +22,10 @@ function view(name) {
 }
 function show() {
   const s = session();
+  selected = null;
+  $('find').value = '';
+  $('person-files').replaceChildren();
+  $('person-photo').hidden = true;
   $('login').hidden = !!s;
   $('app').hidden = $('avatar').hidden = !s;
   if (!s) $('title').textContent = 'Payroll';

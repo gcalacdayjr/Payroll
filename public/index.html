@@ -25,6 +25,10 @@
     </div>
     <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span>Company</span></button><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Menu</span></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
     <section id="view-employees">
+    <label>Find employee <input id="find" type="search" placeholder="Name or employee number" autocomplete="off"></label>
+    <ul id="matches" class="list" hidden></ul>
+    <p id="pick" class="empty">Type a name or employee number to view a record.</p>
+    <article id="person" hidden><img id="person-photo" class="photo" alt="Employee photo" hidden><div id="person-info"></div><ul id="person-files" class="list"></ul></article>
     <button id="add" class="fab" aria-label="Add employee">+</button>
     <dialog id="dialog"><h2>Employee</h2>
     <form id="edit">
@@ -41,10 +45,7 @@
       <div id="uploads"><label>Add photo <input id="photo-input" type="file" accept="image/*"></label>
       <label>Add document (PDF, JPG, PNG) <input id="doc-input" type="file" accept="application/pdf,image/jpeg,image/png"></label></div>
       <p id="file-note" role="status"></p><ul id="files" class="list"></ul></div></dialog>
-    <div class="scroll"><table>
-      <thead><tr><th>No.</th><th>Name</th><th>Pay type</th><th class="num">Rate</th><th>Status</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table></div>
+    
     </section>
     <section id="view-attendance" hidden>
       <div class="bar"><label>Date <input id="date" type="date" required></label></div>
