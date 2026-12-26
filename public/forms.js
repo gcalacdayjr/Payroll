@@ -55,7 +55,7 @@ function summarize(form, entries) {
     b.textContent = field ? `${field.closest('label')?.querySelector('span')?.textContent ?? field.name}: ${message}` : message;
     if (field) {
       li.dataset.for = field.dataset.error;
-      b.onclick = () => { field.closest('details')?.setAttribute('open', ''); field.focus(); };
+      b.onclick = () => { field.dispatchEvent(new CustomEvent('reveal', { bubbles: true })); field.closest('details')?.setAttribute('open', ''); field.focus(); };
     }
     li.append(b);
     list.append(li);

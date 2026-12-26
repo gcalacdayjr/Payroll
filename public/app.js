@@ -19,6 +19,7 @@ const profileInputs = {};
 for (const [title, fields] of Object.entries(PROFILE)) {
   const box = document.createElement('details');
   box.className = 'section';
+  box.dataset.tab = ['Personal', 'Government numbers', 'Emergency contact'].includes(title) ? 'personal' : 'employment';
   box.append(Object.assign(document.createElement('summary'), { textContent: title }));
   for (const [k, type] of Object.entries(fields)) {
     const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
@@ -201,6 +202,7 @@ function renderPeriod(employees, records) {
 
 function renderAttendance(employees, records) {
   attData = [employees, records];
+  renderProfile();
   renderPeriod(employees, records);
   const body = $('days'), date = $('date').value;
   // Do not rebuild the sheet while someone is typing in it.
@@ -283,11 +285,6 @@ function renderPeople(list) {
   }
   const info = e ? JSON.parse(e.profile || '{}') : {};
   const name = e?.name ?? (adding ? 'New employee' : 'No employee selected');
-  $('initials').textContent = e ? name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : '?';
-  $('hero-name').textContent = name;
-  $('hero-sub').textContent = [info.position, info.department].filter(Boolean).join(' · ') || (e ? e.employee_no : 'Search above to open a profile');
-  $('hero-chips').replaceChildren(...(e ? [statusOf(e), e.employee_no, e.pay_type, info.date_hired && `Hired ${info.date_hired}`] : [])
-    .filter(Boolean).map(t => el('span', t)));
   const conflicts = list.filter(x => x.conflict).length;
   $('pick').textContent = e?.error ? e.error : conflicts && !e ? `${conflicts} record(s) need review: search "conflict".`
     : list.length ? '' : 'No employees yet.';
@@ -295,8 +292,106 @@ function renderPeople(list) {
   if (e?.conflict) $('conflict').replaceChildren(
     `The server has a different version: ${e.conflict.name}, ${peso(e.conflict.rate_centavos)}. `, ...keepOrTake(e, 'employees'));
   $('fields').disabled = !(adding || e) || !canEdit();
-  $('actions').hidden = !(adding || touched) || !canEdit();
+  renderProfile();
 }
+
+// Read view: a header, tabs and cards. The pencil swaps the current tab's cards for its form fields.
+let tab = 'overview', editMode = false;
+const PATHS = { id: 'M3 5h18v14H3zM7 10h4M7 14h10', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', phone: 'M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  date: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', pin: 'M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12ZM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  dot: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', pen: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' };
+function icon(name) {
+  const box = el('span', '', 'ico');
+  box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
+  return box;
+}
+function infoCard(title, rows, action) {
+  const card = el('div', '', 'card'), head = el('div', '', 'card-head');
+  head.append(el('h3', title));
+  if (action) head.append(action);
+  card.append(head);
+  for (const [name, label, value] of rows) {
+    const row = el('div', '', 'info');
+    row.append(icon(name), el('span', label), el('b', value || '—'));
+    card.append(row);
+  }
+  return card;
+}
+const titleCase = s => s ? s[0].toUpperCase() + s.slice(1).replaceAll('_', ' ') : '';
+const friendly = day => day ? nice(day, { year: 'numeric' }) : '';
+function renderProfile() {
+  const e = people.find(x => x.id === selected), d = JSON.parse(e?.profile || '{}');
+  const name = e?.name ?? (adding ? 'New employee' : 'No employee selected');
+  $('initials').textContent = e ? name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : '?';
+  $('hero-name').textContent = name;
+  $('hero-sub').textContent = e ? d.position || 'No position set' : 'Search above to open a profile';
+  $('hero-status').hidden = $('dot').hidden = !e;
+  $('hero-status').textContent = e ? statusOf(e) : '';
+  $('hero-status').dataset.s = $('dot').dataset.s = e ? statusOf(e) : '';
+  $('hero-team').textContent = [d.department, titleCase(d.employment_status)].filter(Boolean).join(' • ');
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === tab);
+
+  const editable = editMode && canEdit() && (adding || !!e);
+  $('edit').hidden = !editable;
+  $('actions').hidden = !editable;
+  $('cards').hidden = editable;
+  for (const box of $('fields').querySelectorAll('[data-tab]')) {
+    box.hidden = box.dataset.tab !== tab;
+    if (!box.hidden && editable) box.open = true;
+  }
+  if (editable) return;
+
+  const pen = () => {
+    if (!e || !canEdit()) return null;
+    const b = el('button', '', 'pen');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Edit');
+    b.append(icon('pen'));
+    b.onclick = () => { editMode = true; if (tab === 'overview' || tab === 'activity') tab = 'employment'; renderProfile(); };
+    return b;
+  };
+  const section = title => infoCard(title, Object.entries(PROFILE[title]).map(([k, type]) => [type === 'date' ? 'date' : 'dot',
+    LABELS[k] ?? titleCase(k), type === 'date' ? friendly(d[k]) : d[k] === true ? 'On file' : d[k]]), pen());
+  const mine = attData[1].filter(r => r.employee_id === e?.id).sort((a, b) => b.work_date.localeCompare(a.work_date));
+  const activity = rows => infoCard('Recent activity', rows.length ? rows.map(r => ['date', friendly(r.work_date),
+    `${titleCase(r.status)}${r.late_minutes ? ` · late ${r.late_minutes}m` : ''}${r.ot_minutes ? ` · OT ${r.ot_minutes}m` : ''}`]) : [['date', 'Attendance', 'No records yet']]);
+  let cards;
+  if (tab === 'personal') cards = ['Personal', 'Government numbers', 'Emergency contact'].map(section);
+  else if (tab === 'employment') cards = [infoCard('Pay', [['id', 'Pay type', titleCase(e?.pay_type)], ['id', 'Rate', e ? peso(e.rate_centavos) : '']], pen()),
+    ...['Employment', 'Bank', 'Documents on file'].map(section)];
+  else if (tab === 'activity') cards = [activity(mine.slice(0, 30))];
+  else {
+    const [from, to] = periodOf(localStorage.getItem('scheme')?.match(/^[\d,]+$|^week$/)?.[0] || '1,16', localToday());
+    const t = Object.fromEntries(totals(mine.filter(r => r.work_date >= from && r.work_date <= to)));
+    const summary = infoCard('This cut-off', []), grid = el('div', '', 'tiles');
+    for (const [label, value] of [['Present', t.Present], ['Absent', t.Absent], ['Leave', t.Leave], ['Late days', t['Late days']]]) {
+      const box = el('div', '');
+      box.append(el('b', e ? String(value) : '—'), el('span', label));
+      grid.append(box);
+    }
+    summary.append(grid);
+    if (e) {
+      const all = el('button', 'View all →', 'link');
+      all.type = 'button';
+      all.onclick = () => pick(e.id);
+      summary.firstChild.append(all);
+    }
+    cards = [infoCard('Basic information', [['id', 'Employee no.', e?.employee_no], ['mail', 'Email', d.email], ['phone', 'Phone', d.mobile],
+      ['date', 'Date hired', friendly(d.date_hired)], ['pin', 'Address', d.address]], pen()), summary, activity(mine.slice(0, 3))];
+  }
+  $('cards').replaceChildren(...cards);
+}
+function setTab(name) { tab = name; renderProfile(); }
+for (const b of $('tabs').children) b.onclick = () => setTab(b.dataset.tab);
+// Bring the tab of a field with an error into view.
+$('edit').addEventListener('reveal', ev => setTab(ev.target.closest('[data-tab]').dataset.tab));
+let revealed = false;
+$('edit').addEventListener('invalid', ev => {
+  if (revealed) return;
+  revealed = true;
+  setTab(ev.target.closest('[data-tab]').dataset.tab);
+  queueMicrotask(() => { revealed = false; });
+}, true);
 
 const found = () => {
   const words = $('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -319,7 +414,7 @@ const loadPerson = () => loadFiles(canEdit() ? selected : null);
 const discard = () => !touched || confirm('Discard unsaved changes?');
 // Leaves editing and shows the stored record again.
 function reset() {
-  touched = adding = false;
+  touched = adding = editMode = false;
   shownKey = undefined;
   if (reloadWaiting) location.reload();
 }
@@ -327,6 +422,7 @@ function choose(id) {
   if (!discard()) return;
   reset();
   selected = id;
+  tab = 'overview';
   $('find').value = '';
   $('find').blur();
   renderPeople(people);
@@ -355,7 +451,7 @@ function savedToast(message, store, before, after) {
   } });
   offer(message, 'Undo', pick(before), pick(after));
 }
-form.oninput = () => { touched = true; $('actions').hidden = false; };
+form.oninput = () => { touched = true; };
 form.onsubmit = async ev => {
   ev.preventDefault();
   const f = form.elements, old = editing && await get(editing);
@@ -377,7 +473,8 @@ form.onsubmit = async ev => {
 $('add').onclick = () => {
   if (!discard()) return;
   reset();
-  adding = true;
+  adding = editMode = true;
+  tab = 'employment';
   selected = null;
   fill(null, true);
   shownRev = 0;
@@ -385,7 +482,7 @@ $('add').onclick = () => {
   loadPerson();
   form.elements.employee_no.focus();
 };
-$('cancel').onclick = () => { reset(); renderPeople(people); };
+$('cancel').onclick = () => { if (!discard()) return; reset(); renderPeople(people); };
 const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();

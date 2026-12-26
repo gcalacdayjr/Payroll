@@ -29,11 +29,13 @@
     <ul id="matches" class="list" hidden></ul>
     <p id="pick" class="empty"></p>
     <div id="conflict" class="card" hidden></div>
-    <div id="hero"><div class="pic"><span id="initials"></span><img id="photo" alt="Employee photo" hidden></div>
-      <h2 id="hero-name"></h2><p id="hero-sub"></p><div id="hero-chips"></div></div>
+    <div id="hero"><div class="avatar-wrap"><div class="pic"><span id="initials"></span><img id="photo" alt="Employee photo" hidden></div><i id="dot" hidden></i></div>
+      <div class="who"><h2 id="hero-name"></h2><p id="hero-sub"></p><span id="hero-status" class="pill" hidden></span><p id="hero-team"></p></div></div>
+    <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="overview">Overview</button><button type="button" role="tab" data-tab="personal">Personal</button><button type="button" role="tab" data-tab="employment">Employment</button><button type="button" role="tab" data-tab="activity">Activity</button></div>
+    <div id="cards"></div>
     <form id="edit">
       <fieldset id="fields" disabled>
-        <details class="section" open><summary>Basic and pay</summary>
+        <details class="section" data-tab="employment" open><summary>Basic and pay</summary>
           <label>Employee no. <input name="employee_no" required></label>
           <label>Name <input name="name" required></label>
           <label>Pay type <select name="pay_type"><option>monthly</option><option>daily</option><option>hourly</option></select></label>
@@ -42,7 +44,7 @@
         </details>
         <div id="profile"></div>
       </fieldset>
-      <div class="actions" id="actions" hidden><button type="button" id="cancel">Undo changes</button>
+      <div class="actions" id="actions" hidden><button type="button" id="cancel">Cancel</button>
       <button class="primary">Save employee</button></div>
     </form>
     <details id="files-box" class="section" hidden><summary>Photo and documents</summary>

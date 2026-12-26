@@ -27,7 +27,8 @@ function show() {
   const s = session();
   selected = picked = null;
   $('find').value = '';
-  touched = adding = false;
+  touched = adding = editMode = false;
+  tab = 'overview';
   shownKey = undefined;
   fill(null);
   $('files-box').hidden = true;

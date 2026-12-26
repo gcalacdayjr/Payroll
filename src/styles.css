@@ -168,13 +168,34 @@
   .summary { @apply col-span-full my-2 rounded-xl border border-red-600 bg-surface p-3 text-left text-red-600; }
   .summary button { @apply min-h-8 border-0 bg-transparent p-0 text-left underline text-red-600; }
 
-  #hero { @apply py-5 text-center; }
-  #hero .pic { @apply relative mx-auto grid size-28 place-items-center overflow-hidden rounded-full bg-soft text-3xl font-bold text-accent; }
+  #pick:empty { display: none; }
+  #hero { @apply flex items-center gap-4 py-4; }
+  .avatar-wrap { @apply relative shrink-0; }
+  #hero .pic { @apply relative grid size-28 place-items-center overflow-hidden rounded-full bg-soft text-3xl font-bold text-accent; }
   #hero .pic img { @apply absolute inset-0 size-full object-cover; }
-  #hero h2 { @apply mt-3 text-2xl; }
+  #dot { @apply absolute right-1 bottom-2 size-5 rounded-full border-4 border-page bg-slate-400; }
+  #dot[data-s="Active"] { @apply bg-green-600; }
+  .who { @apply min-w-0 break-words; }
+  #hero h2 { @apply text-2xl leading-tight; }
   #hero p { @apply text-muted; }
-  #hero-chips { @apply mt-1 flex flex-wrap justify-center text-sm text-muted capitalize; }
-  #hero-chips span + span::before { content: "·"; @apply px-2; }
+  .pill { @apply my-1 inline-block rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-800; }
+  .pill[data-s="Active"] { @apply bg-green-100 text-green-800; }
+  .pill[data-s="Inactive"] { @apply bg-slate-200 text-slate-700; }
+  #tabs { @apply sticky z-[5] -mx-4 flex border-b border-line bg-page px-4; top: calc(4.25rem + env(safe-area-inset-top)); }
+  #tabs button { @apply flex-1 rounded-none border-0 border-b-4 border-transparent bg-transparent px-1 text-muted aria-selected:border-accent aria-selected:text-accent; }
+  #cards { @apply mt-4 grid gap-4; }
+  #cards .card { @apply border-0 shadow-sm; }
+  #cards .card-head { @apply mb-2 flex min-h-10 items-center justify-between gap-2; }
+  #cards h3 { @apply m-0 text-lg font-bold tracking-normal text-ink normal-case; }
+  .info { @apply flex items-center gap-3 py-2; }
+  .info > span:not(.ico) { @apply text-muted; }
+  .info b { @apply ml-auto min-w-0 text-right font-medium break-words; }
+  .ico { @apply grid size-10 shrink-0 place-items-center rounded-full bg-page text-accent; }
+  .ico svg { @apply size-5; }
+  .pen, .link { @apply border-0 bg-transparent p-0 text-muted; }
+  .tiles { @apply grid grid-cols-4 gap-2; }
+  .tiles div { @apply grid rounded-xl bg-page p-2 text-center text-xs text-muted; }
+  .tiles b { @apply text-xl text-ink; }
   #edit .section, #files-box.section { @apply -mx-4 mt-2 border-y border-line bg-surface px-4; }
 
   #toasts { @apply fixed inset-x-3 z-40; bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
