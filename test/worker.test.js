@@ -160,3 +160,16 @@ test('computes contributions, tax and premiums', async () => {
   assert.equal(slip.basic, 160000);
   assert.equal(slip.overtime, 12500);
 });
+test('a finalized run gives each employee only their own payslip', async () => {
+  await put({ id: 'q', employee_no: '12', name: 'Slip Person', pay_type: 'monthly', rate_centavos: 2500000, active: 1,
+    profile: JSON.stringify({ pay_group: 'B' }), base_rev: 0 });
+  await post('org', { type: 'pay_group', name: 'B', scheme: '1,16' }, admin);
+  assert.equal((await post('payruns', { group: 'B', from: '2026-02-01', to: '2026-02-15' }, admin)).status, 200);
+  await post('users', { username: 'slipper', proof, role: 'employee', employee_id: 'q', active: true }, admin);
+  const { token } = await (await post('login', { username: 'slipper', proof })).json();
+  const res = await worker.fetch(new Request('https://x/api/payslips', { headers: { Authorization: 'Bearer ' + token } }), env);
+  const slips = await res.json();
+  assert.equal(slips.length, 1);
+  assert.equal(slips[0].gross, 1250000);
+  assert.ok(slips[0].net < slips[0].gross);
+});

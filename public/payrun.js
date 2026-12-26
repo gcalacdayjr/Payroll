@@ -20,6 +20,11 @@ async function loadRuns() {
     $('run-form').hidden = !mayPay;
     $('runs').replaceChildren(...(await call('payruns')).map(r => {
       const li = item(`${r.pay_group}: ${r.from_date} to ${r.to_date} · ${r.voided ? 'VOIDED' : `${r.employees} employee(s), ${r.days} day(s)`} · ${r.username} `);
+      if (!r.voided) {
+        const view = el('button', 'Payslips');
+        view.onclick = () => { slipRun = r.id; open_('payslips'); };
+        li.append(view);
+      }
       if (mayPay && !r.voided) {
         const b = el('button', 'Void');
         b.onclick = async () => {
