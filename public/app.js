@@ -90,44 +90,108 @@ const keepOrTake = (rec, store) => [['Keep mine', true], ['Use server', false]].
   return b;
 });
 
+// One editable day for one employee.
+function dayRow(e, date, records, label, heading) {
+  const id = `${e.id}_${date}`, rec = records.find(r => r.id === id);
+  const tr = document.createElement('tr');
+  Object.assign(tr.insertCell(), { textContent: label }).dataset.label = heading;
+  const status = document.createElement('select');
+  status.append(new Option('not recorded', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
+  status.value = rec?.status ?? '';
+  const number = k => Object.assign(document.createElement('input'),
+    { type: 'number', min: 0, max: 1440, step: 1, value: rec?.[k] ?? 0 });
+  const fields = { status, late_minutes: number('late_minutes'), ot_minutes: number('ot_minutes') };
+  for (const [k, el] of Object.entries(fields)) {
+    el.setAttribute('aria-label', `${k.replace('_', ' ')} for ${e.name}`);
+    el.onchange = async () => {
+      const value = k === 'status' ? el.value : Math.min(1440, Math.max(0, Math.round(Number(el.value) || 0)));
+      const old = await get(id, 'attendance');
+      if (k === 'status' && !value) { el.value = old?.status ?? ''; return; }
+      el.value = value;
+      if (!old && k !== 'status') status.value = 'present';
+      await put({ late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
+        work_date: date, status: status.value, [k]: value, error: null,
+        dirty: true, stamp: crypto.randomUUID() }, 'attendance');
+      sync();
+    };
+    const td = tr.insertCell();
+    td.dataset.label = { status: 'Status', late_minutes: 'Late (min)', ot_minutes: 'Overtime (min)' }[k];
+    td.append(el);
+  }
+  const note = tr.insertCell();
+  note.textContent = rec?.conflict ? `Conflict (server: ${rec.conflict.status}, late ${rec.conflict.late_minutes}, OT ${rec.conflict.ot_minutes}) `
+    : rec?.error || (rec?.dirty ? 'Waiting to upload' : '');
+  if (rec?.conflict) note.append(...keepOrTake(rec, 'attendance'));
+  return tr;
+}
+
+let picked = null, attData = [[], []], anchor = null;
+const iso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+const shift = (day, n) => iso(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8) + n);
+const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const nice = (day, opts) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-PH', { timeZone: 'UTC', month: 'short', day: 'numeric', ...opts });
+function period() {
+  const scheme = $('scheme').value, day = anchor ?? localToday();
+  if (scheme === 'custom') return [$('from').value, $('to').value];
+  if (scheme === 'week') {
+    const from = shift(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    return [from, shift(from, 6)];
+  }
+  const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1;
+  const starts = [-1, 0, 1].flatMap(o => scheme.split(',').map(d => iso(y, m + o, +d)));
+  const i = starts.findLastIndex(x => x <= day);
+  return [starts[i], shift(starts[i + 1], -1)];
+}
+function totals(rows) {
+  const count = status => rows.filter(r => r.status === status).length;
+  const sum = k => rows.reduce((n, r) => n + r[k], 0);
+  return [['Present', count('present')], ['Absent', count('absent')], ['Leave', count('leave')], ['Rest day', count('restday')],
+    ['Late days', rows.filter(r => r.late_minutes > 0).length], ['Late min', sum('late_minutes')], ['OT hours', +(sum('ot_minutes') / 60).toFixed(2)]];
+}
+const chips = rows => totals(rows).map(([k, v]) => {
+  const c = el('span', '', 'chip'); c.append(el('b', String(v)), k); return c;
+});
+
+function renderPeriod(employees, records) {
+  const [from, to] = period(), valid = from && to && from <= to;
+  const rows = valid ? records.filter(r => r.work_date >= from && r.work_date <= to) : [];
+  $('period-label').textContent = valid ? `${nice(from)} – ${nice(to, { year: 'numeric' })}` : 'Choose dates';
+  $('period-note').hidden = !(valid && from < shift(localToday(), -62));
+  $('period-note').textContent = 'Only the last 62 days are kept on this device, so this period may be incomplete.';
+  const e = employees.find(x => x.id === picked);
+  $('summary').hidden = !!e;
+  $('att-detail').hidden = !e;
+  if (!e) {
+    const list = employees.filter(x => x.active || rows.some(r => r.employee_id === x.id));
+    $('summary').replaceChildren(...list.map(x => {
+      const mine = rows.filter(r => r.employee_id === x.id), b = el('button', '', 'card');
+      const flag = mine.some(r => r.conflict || r.error) ? ' · needs review' : mine.some(r => r.dirty) ? ' · waiting to upload' : '';
+      const box = el('span', '', 'chips'); box.append(...chips(mine));
+      b.append(el('strong', `${x.name} · ${x.employee_no}${flag}`), box);
+      b.onclick = () => pick(x.id);
+      const li = el('li', ''); li.append(b); return li;
+    }));
+    if (!list.length) $('summary').append(el('li', 'No employees yet.', 'empty'));
+    return;
+  }
+  $('att-name').textContent = `${e.name} · ${e.employee_no}`;
+  $('att-total').replaceChildren(...chips(rows.filter(r => r.employee_id === e.id)));
+  const body = $('period-days'), shown = `${e.id} ${from} ${to}`;
+  if (body.contains(document.activeElement) && body.dataset.shown === shown) return;
+  body.dataset.shown = shown;
+  const days = [];
+  for (let d = from; valid && d <= to && days.length < 62; d = shift(d, 1)) days.push(d);
+  body.replaceChildren(...days.map(d => dayRow(e, d, records, nice(d, { weekday: 'short' }), 'Date')));
+}
+
 function renderAttendance(employees, records) {
+  attData = [employees, records];
+  renderPeriod(employees, records);
   const body = $('days'), date = $('date').value;
   // Do not rebuild the sheet while someone is typing in it.
   if (body.contains(document.activeElement) && body.dataset.date === date) return;
   body.dataset.date = date;
-  body.replaceChildren(...employees.filter(e => e.active).map(e => {
-    const id = `${e.id}_${date}`, rec = records.find(r => r.id === id);
-    const tr = document.createElement('tr');
-    Object.assign(tr.insertCell(), { textContent: e.name }).dataset.label = 'Name';
-    const status = document.createElement('select');
-    status.append(new Option('not recorded', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
-    status.value = rec?.status ?? '';
-    const number = k => Object.assign(document.createElement('input'),
-      { type: 'number', min: 0, max: 1440, step: 1, value: rec?.[k] ?? 0 });
-    const fields = { status, late_minutes: number('late_minutes'), ot_minutes: number('ot_minutes') };
-    for (const [k, el] of Object.entries(fields)) {
-      el.setAttribute('aria-label', `${k.replace('_', ' ')} for ${e.name}`);
-      el.onchange = async () => {
-        const value = k === 'status' ? el.value : Math.min(1440, Math.max(0, Math.round(Number(el.value) || 0)));
-        const old = await get(id, 'attendance');
-        if (k === 'status' && !value) { el.value = old?.status ?? ''; return; }
-        el.value = value;
-        if (!old && k !== 'status') status.value = 'present';
-        await put({ late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
-          work_date: date, status: status.value, [k]: value, error: null,
-          dirty: true, stamp: crypto.randomUUID() }, 'attendance');
-        sync();
-      };
-      const td = tr.insertCell();
-      td.dataset.label = { status: 'Status', late_minutes: 'Late (min)', ot_minutes: 'Overtime (min)' }[k];
-      td.append(el);
-    }
-    const note = tr.insertCell();
-    note.textContent = rec?.conflict ? `Conflict (server: ${rec.conflict.status}, late ${rec.conflict.late_minutes}, OT ${rec.conflict.ot_minutes}) `
-      : rec?.error || (rec?.dirty ? 'Waiting to upload' : '');
-    if (rec?.conflict) note.append(...keepOrTake(rec, 'attendance'));
-    return tr;
-  }));
+  body.replaceChildren(...employees.filter(e => e.active).map(e => dayRow(e, date, records, e.name, 'Name')));
 }
 
 async function syncStore(store) {
@@ -274,6 +338,19 @@ $('dialog').onclose = () => { form.reset(); loadPerson(); };
 const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();
+$('scheme').value = localStorage.getItem('scheme') || '1,16';
+const redraw = () => {
+  $('custom').hidden = $('scheme').value !== 'custom';
+  $('stepper').hidden = !$('custom').hidden;
+  renderPeriod(...attData);
+};
+$('scheme').onchange = () => { localStorage.setItem('scheme', $('scheme').value); anchor = null; redraw(); };
+$('from').onchange = $('to').onchange = redraw;
+$('prev').onclick = () => { anchor = shift(period()[0], -1); redraw(); };
+$('next').onclick = () => { anchor = shift(period()[1], 1); redraw(); };
+$('custom').hidden = $('scheme').value !== 'custom';
+$('stepper').hidden = !$('custom').hidden;
+
 (async () => {
   db = await open();
   db.onversionchange = () => { db.close(); location.reload(); };
@@ -292,5 +369,5 @@ $('date').onchange = () => render();
   const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   const check = () => { if (navigator.onLine) { reg.update().catch(() => {}); sync(); } };
   addEventListener('online', check);
-  setInterval(check, 60000);
+  setInterval(check, 600000); // every 10 minutes, to stay within D1's free daily reads
 })();

@@ -3,26 +3,27 @@ const key = () => session()?.token;
 const VIEWS = { admin: ['employees', 'attendance', 'users', 'company', 'profile'], hr: ['employees', 'attendance', 'users', 'company', 'profile'],
   payroll: ['employees', 'attendance', 'company', 'profile'], approver: ['employees', 'attendance', 'profile'],
   manager: ['attendance', 'profile'], timekeeper: ['attendance', 'profile'], employee: ['me', 'profile'] };
-const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', company: 'Company', profile: 'My Profile' };
+for (const role of ['admin', 'hr', 'manager', 'timekeeper']) VIEWS[role].push('daily');
+const TABS = { employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', daily: 'Daily Entry', company: 'Company', profile: 'My Profile' };
 
 function view(name) {
   $('title').textContent = TABS[name];
   for (const t of Object.keys(TABS)) {
     $('view-' + t).hidden = t !== name;
     $('tab-' + t).setAttribute('aria-current', t === name);
-    $('tab-' + t).hidden = ['users', 'company'].includes(t) || !VIEWS[session()?.role]?.includes(t);
+    $('tab-' + t).hidden = ['users', 'company', 'daily'].includes(t) || !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
   if (name === 'company') { loadCompany(); loadScripts(); }
   if (name === 'me') renderFiles(session().employee_id, $('my-files'), $('my-photo'));
   const role = session()?.role;
   $('add').hidden = $('edit').querySelector('.primary').hidden = !['admin', 'hr', 'payroll'].includes(role);
-  $('days').inert = !['admin', 'hr', 'timekeeper', 'manager'].includes(role);
+  $('period-days').inert = $('days').inert = !['admin', 'hr', 'timekeeper', 'manager'].includes(role);
   if (role !== 'employee') loadLists();
 }
 function show() {
   const s = session();
-  selected = null;
+  selected = picked = null;
   $('find').value = '';
   $('person-files').replaceChildren();
   $('person-photo').hidden = true;

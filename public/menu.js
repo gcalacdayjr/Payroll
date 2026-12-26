@@ -16,6 +16,7 @@ const TILES = [
   ['Manage', 'Add employee', 'add', 'bg-blue-100 text-blue-700', EDITORS, () => { open_('employees'); $('add').click(); }],
   ['Manage', 'Employees', 'people', 'bg-purple-100 text-purple-700', [...EDITORS, 'approver'], () => open_('employees')],
   ['Manage', 'Attendance', 'calendar', 'bg-indigo-100 text-indigo-700', STAFF, () => open_('attendance')],
+  ['Manage', 'Daily Entry', 'clock', 'bg-purple-100 text-purple-700', ['admin', 'hr', 'manager', 'timekeeper'], () => open_('daily')],
   ['Manage', 'Company Setup', 'building', 'bg-orange-100 text-orange-700', EDITORS, () => open_('company', 'org')],
   ['Manage', 'Manage Users', 'shield', 'bg-green-100 text-green-700', ['admin', 'hr'], () => open_('users')],
   ['Manage', 'Upload Now', 'upload', 'bg-amber-100 text-amber-700', STAFF, () => { history.back(); sync(); }],
@@ -38,10 +39,12 @@ function drawer(on) {
 function apply(state) {
   if (!session()) return drawer(false);
   drawer(!!state?.drawer);
-  $('back').hidden = !state?.name;
+  $('back').hidden = !state?.name || !!state.root;
   if (state?.drawer) return;
   section = state?.section || section;
+  picked = state?.emp || null;
   view(state?.name || VIEWS[session().role][0]);
+  renderPeriod(...attData);
   if (state?.name === 'company') {
     $('script-box').hidden ||= section !== 'scripts';
     $('audit-box').hidden ||= section !== 'audit';
@@ -77,7 +80,21 @@ $('menu').onclick = () => {
 };
 $('back').onclick = $('drawer-back').onclick = () => history.back();
 addEventListener('popstate', ev => { if (ev.state?.drawer) buildDrawer(); apply(ev.state); });
+// Opens one employee's daily records; Back returns to the summary.
+function pick(id) {
+  const state = { name: 'attendance', emp: id };
+  history.pushState(state, '');
+  apply(state);
+  scrollTo(0, 0);
+}
 // Bottom tabs and sign-out leave the menu.
 for (const id of ['tab-employees', 'tab-attendance', 'tab-me', 'tab-profile', 'avatar', 'signout'])
-  $(id).addEventListener('click', () => { drawer(false); $('back').hidden = true; history.replaceState(null, ''); });
+  $(id).addEventListener('click', () => {
+    drawer(false);
+    $('back').hidden = true;
+    picked = null;
+    renderPeriod(...attData);
+    const name = id === 'avatar' ? 'profile' : id.replace('tab-', '');
+    history.replaceState(id === 'signout' ? null : { name, root: true }, '');
+  });
 history.replaceState(null, '');
