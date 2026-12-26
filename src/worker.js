@@ -2,6 +2,7 @@ import { ensureSchema } from './schema.js';
 import { authRoutes, currentUser } from './auth.js';
 import { payrunRoutes } from './payrun.js';
 import { markReview, approvalRoutes } from './review.js';
+import { leaveRoutes } from './leave.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -40,6 +41,7 @@ export default {
     if (['scripts', 'mail-test', 'files'].includes(name)) return fileRoutes(name, req, env.DB, user, json);
     if (name === 'payruns') return payrunRoutes(req, env.DB, user, json);
     if (name === 'approvals') return approvalRoutes(req, env.DB, user, json);
+    if (name === 'leave') return leaveRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];

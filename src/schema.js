@@ -79,6 +79,11 @@ export const MIGRATIONS = [
     `ALTER TABLE attendance ADD COLUMN review TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE attendance ADD COLUMN changed_by TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE attendance ADD COLUMN previous TEXT NOT NULL DEFAULT ''`
+  ],
+  [
+    `CREATE TABLE leave_requests (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, employee_id TEXT NOT NULL, type TEXT NOT NULL,
+      paid INTEGER NOT NULL, from_date TEXT NOT NULL, to_date TEXT NOT NULL, days INTEGER NOT NULL, status TEXT NOT NULL,
+      filed_by TEXT NOT NULL, decided_by TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)`
   ]
 ];
 

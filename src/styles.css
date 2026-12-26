@@ -5,6 +5,7 @@
 @source "../public/account.js";
 @source "../public/files.js";
 @source "../public/menu.js";
+@source "../public/leave.js";
 @source "../public/approvals.js";
 @source "../public/toast.js";
 @source "../public/forms.js";
@@ -196,6 +197,8 @@
   .ico svg { @apply size-5; }
   .pen, .link { @apply border-0 bg-transparent p-0 text-muted; }
   .tiles { @apply grid grid-cols-4 gap-2; }
+  #leave-balances { @apply mb-3 grid-cols-2; }
+  #leave-balances div { @apply bg-surface; }
   .tiles div { @apply grid rounded-xl bg-page p-2 text-center text-xs text-muted; }
   .tiles b { @apply text-xl text-ink; }
   #edit .section, #files-box.section { @apply -mx-4 mt-2 border-y border-line bg-surface px-4; }

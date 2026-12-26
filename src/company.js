@@ -18,7 +18,7 @@ export async function companyRoutes(name, req, db, me, json) {
   const b = await req.json().catch(() => null);
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (b?.type === 'holiday') b.name = b.date;
-  if (!['department', 'cost_center', 'pay_group', 'shift', 'holiday'].includes(b?.type) || !b.name?.trim()) return json({ error: 'Enter a type and name' }, 400);
+  if (!['department', 'cost_center', 'pay_group', 'shift', 'holiday', 'leave'].includes(b?.type) || !b.name?.trim()) return json({ error: 'Enter a type and name' }, 400);
   const scheme = b.scheme === 'custom' ? String(b.custom).replaceAll(' ', '') : b.scheme;
   const starts = String(scheme).split(',').map(Number);
   if (b.type === 'pay_group' && !['day', 'week'].includes(scheme) &&
@@ -26,9 +26,12 @@ export async function companyRoutes(name, req, db, me, json) {
     return json({ error: 'For custom cut-offs, enter one or two start days from 1 to 28, such as 8,23' }, 400);
   if (b.type === 'shift' && !(time.test(b.start) && time.test(b.end) && +b.rest >= 0 && +b.rest <= 240))
     return json({ error: 'Enter the shift start, end and break minutes (0 to 240)' }, 400);
+  if (b.type === 'leave' && !(Number.isInteger(+b.days) && +b.days >= 1 && +b.days <= 120))
+    return json({ error: 'Enter the days a year, from 1 to 120' }, 400);
   if (b.type === 'holiday' && !(/^\d{4}-\d\d-\d\d$/.test(b.date) && b.title?.trim()))
     return json({ error: 'Enter the holiday date and name' }, 400);
   const details = b.type === 'pay_group' ? scheme : b.type === 'shift' ? `${b.start}-${b.end} ${+b.rest}`
+    : b.type === 'leave' ? `${+b.days} ${b.pay === 'unpaid' ? 'unpaid' : 'paid'}`
     : b.type === 'holiday' ? `${b.kind === 'special' ? 'Special non-working day' : 'Regular holiday'}: ${b.title.trim().slice(0, 60)}` : '';
   await db.prepare(`INSERT INTO org_items (id, company_id, type, name, details) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(company_id, type, name) DO UPDATE SET details = excluded.details`)

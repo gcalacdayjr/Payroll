@@ -135,3 +135,15 @@ test('overtime needs a second person to approve', async () => {
   const rows = await (await send('attendance', 'GET')).json();
   assert.equal(rows.find(r => r.id === saved.id)?.ot_minutes ?? 0, 0);
 });
+test('leave is limited by balance and marks attendance when approved', async () => {
+  await put({ id: 'l', employee_no: '11', name: 'Leave Person', pay_type: 'daily', rate_centavos: 100, active: 1, base_rev: 0 });
+  const file = (from, to) => post('leave', { employee_id: 'l', type: 'Service incentive leave', from, to }, admin);
+  assert.equal((await file('2027-03-01', '2027-03-10')).status, 400);
+  assert.equal((await file('2027-03-01', '2027-03-02')).status, 200);
+  const id = sql.prepare("SELECT id FROM leave_requests").get().id;
+  const { token } = await (await post('login', { username: 'boss', proof: 'b'.repeat(64) })).json();
+  const other = await (await post('login', { username: 'boss2', proof })).json();
+  assert.equal((await post('leave', { decide: id, approve: true }, token)).status, 403);
+  assert.equal((await post('leave', { decide: id, approve: true }, other.token)).status, 200);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM attendance WHERE employee_id = 'l' AND status = 'leave'").get().n, 2);
+});

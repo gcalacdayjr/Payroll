@@ -24,7 +24,7 @@
       <div class="drawer-head"><button id="drawer-back" class="back" aria-label="Close menu">←</button><div><h2>All Tools</h2><p>Manage your company and account</p></div></div>
       <div id="tiles"></div>
     </div>
-    <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span>Company</span></button><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Menu</span></button><button id="tab-daily" hidden></button><button id="tab-approvals" hidden></button><button id="tab-payruns" hidden></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
+    <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span>Company</span></button><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Menu</span></button><button id="tab-daily" hidden></button><button id="tab-leave" hidden></button><button id="tab-approvals" hidden></button><button id="tab-payruns" hidden></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
     <section id="view-employees">
     <label>Find employee <input id="find" type="search" placeholder="Name or employee number" autocomplete="off"></label>
     <ul id="matches" class="list" hidden></ul>
@@ -101,11 +101,13 @@
     </section>
     <section id="view-company" hidden>
       <div id="org-box"><form id="org" class="panel">
-        <label>Type <select name="type"><option value="department">Department</option><option value="cost_center">Cost center</option><option value="pay_group">Pay group</option><option value="shift">Shift</option><option value="holiday">Holiday</option></select></label>
-        <label data-for="department cost_center pay_group shift">Name <input name="name" required></label>
+        <label>Type <select name="type"><option value="department">Department</option><option value="cost_center">Cost center</option><option value="pay_group">Pay group</option><option value="shift">Shift</option><option value="holiday">Holiday</option><option value="leave">Leave type</option></select></label>
+        <label data-for="department cost_center pay_group shift leave">Name <input name="name" required></label>
         <label data-for="shift">Shift start <input name="start" type="time" value="08:00"></label>
         <label data-for="shift">Shift end <input name="end" type="time" value="17:00"></label>
         <label data-for="shift">Break (minutes) <input name="rest" type="number" min="0" max="240" value="60"></label>
+        <label data-for="leave">Days a year <input name="days" type="number" min="1" max="120" value="5"></label>
+        <label data-for="leave">With pay <select name="pay"><option>paid</option><option>unpaid</option></select></label>
         <label data-for="holiday">Holiday date <input name="date" type="date"></label>
         <label data-for="holiday">Holiday name <input name="title"></label>
         <label data-for="holiday">Holiday type <select name="kind"><option value="regular">Regular holiday</option><option value="special">Special non-working day</option></select></label>
@@ -153,6 +155,14 @@
       <h2>Pay runs</h2><ul id="runs" class="list"></ul>
     </section>
     <section id="view-approvals" hidden><ul id="approvals" class="list"></ul></section>
+    <section id="view-leave" hidden>
+      <div id="leave-balances" class="tiles"></div>
+      <form id="leave-form" class="panel">
+        <label>Employee <select name="employee_id"></select></label>
+        <label>Leave type <select name="type" required></select></label>
+        <label>From <input name="from" type="date" required></label><label>To <input name="to" type="date" required></label>
+        <button class="primary">File leave</button>
+      </form><ul id="leave-list" class="list"></ul></section>
     <section id="view-profile" hidden>
       <div class="hero"><span id="big-avatar" class="avatar big"></span><div><h2 id="my-name"></h2><p id="my-user"></p></div></div>
       <dl class="stats"><div><dd id="s-employees">0</dd><dt>Employees</dt></div><div><dd id="s-active">0</dd><dt>Active</dt></div><div><dd id="s-waiting">0</dd><dt>To upload</dt></div></dl>
@@ -176,5 +186,6 @@
 <script src="files.js"></script>
 <script src="payrun.js"></script>
 <script src="approvals.js"></script>
+<script src="leave.js"></script>
 <script src="menu.js"></script>
 <script src="forms.js"></script>
