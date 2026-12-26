@@ -13,7 +13,7 @@ Philippine Payroll web app.
 9. Use the latest tax issuance, checked against official sources, over the blueprint.
 10. Form 2316: the payroll master or an authorized user generates and uploads; employees only download their signed PDF.
 
-**Version:** 0.10.0
+**Version:** 0.11.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -72,7 +72,7 @@ Daily limits reset at 00:00 UTC (8:00 AM Philippine time).
 - Database changes are entries in `src/schema.js`, applied by the Worker.
 
 ## Interface style
-Mobile-app look: blue accent, top bar with logo and avatar, bottom icon tabs, round + button, Profile page with red Log out.
+Mobile-app look: blue accent, top bar with logo and avatar, bottom icon tabs with a Menu button that opens a full-screen drawer of tiles, round + button, Profile page with red Log out.
 
 ## Roadmap
 Phases and blueprint conflicts: `docs/ROADMAP.md`. Payroll rates go in effective-dated tables.
@@ -125,3 +125,4 @@ See `CLAUDE.md`.
 - 0.8.0: Phase 1: companies, company setup, bank details, more roles, audit log and pay history
 - 0.9.0: Google Drive photo and document storage, rotating mail scripts
 - 0.10.0: Account types, daily email counts, in-app script setup guide
+- 0.11.0: Full-screen app drawer, back navigation, full-screen forms on phones

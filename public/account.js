@@ -10,7 +10,7 @@ function view(name) {
   for (const t of Object.keys(TABS)) {
     $('view-' + t).hidden = t !== name;
     $('tab-' + t).setAttribute('aria-current', t === name);
-    $('tab-' + t).hidden = !VIEWS[session()?.role]?.includes(t);
+    $('tab-' + t).hidden = ['users', 'company'].includes(t) || !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
   if (name === 'company') { loadCompany(); loadScripts(); }

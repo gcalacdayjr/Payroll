@@ -12,6 +12,7 @@ Read other README sections only when needed.
 | `public/gas/` | Apps Script code shown in the in-app setup guide |
 | `src/company.js` | Company setup, audit log, edit permissions |
 | `src/auth.js` | Accounts, sessions, roles |
+| `public/menu.js` | Full-screen app drawer and back navigation (add new functions to TILES) |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |
