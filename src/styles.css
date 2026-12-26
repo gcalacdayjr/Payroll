@@ -205,3 +205,41 @@
   .toast button { @apply border-0 bg-transparent px-3 text-blue-300; }
   @media (min-width: 48rem), (orientation: landscape) { #toasts { @apply right-4 left-auto w-96; } }
 }
+
+/* Compact spacing. Buttons and fields stay at least 40px tall so they remain easy to tap. */
+@layer components {
+  header { @apply py-2; }
+  .logo, .avatar:not(.big) { @apply size-10; }
+  main { @apply p-3; }
+  .float input, .float select { @apply h-12 min-h-0 pt-4 pb-0; }
+  .float > span { @apply top-3; }
+  .float > :focus + span, .float > input:not(:placeholder-shown) + span, .float > select + span, .float > input[type="date"] + span { @apply top-0.5; }
+  label.float:has(#find) input { @apply h-10 rounded-full px-4; }
+  label.float:has(#find) span { @apply top-2 left-4; }
+  label.float:has(#find) input:focus + span, label.float:has(#find) input:not(:placeholder-shown) + span { @apply top-0 text-[0.65rem]; }
+  #matches { @apply mt-1 mb-0; }
+  .list li { @apply py-1; }
+  #hero { @apply gap-3 py-2; }
+  #hero .pic { @apply size-20 text-2xl; }
+  #dot { @apply right-0 bottom-1 size-4 border-3; }
+  #hero h2 { @apply text-xl; }
+  .pill { @apply my-0; }
+  #tabs { @apply -mx-3 px-3; top: calc(3.5rem + env(safe-area-inset-top)); }
+  #tabs button { @apply min-h-10; }
+  #cards { @apply mt-2 gap-2; }
+  .card { @apply rounded-xl p-3; }
+  #cards .card-head { @apply mb-1 min-h-8; }
+  #cards h3 { @apply text-base; }
+  .info { @apply gap-2 py-1; }
+  .ico { @apply size-7; }
+  .ico svg { @apply size-4; }
+  .pen { @apply min-h-8; }
+  .tiles { @apply gap-1; }
+  .tiles div { @apply p-1; }
+  .tiles b { @apply text-lg; }
+  #edit { @apply mt-1; }
+  #edit .section, #files-box.section { @apply -mx-3 mt-1 px-3 py-2; }
+  .section > :not(summary) { @apply mt-2; }
+}
+/* Keep the + button clear of toasts. */
+body:has(.toast) .fab { bottom: calc(10rem + env(safe-area-inset-bottom)); }

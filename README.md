@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.17.1
+**Version:** 0.17.2
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -141,3 +141,4 @@ See `CLAUDE.md`.
 - 0.16.1: Plain photo, name and details header on Employees (no cover or card)
 - 0.17.0: Employee profile with side photo, Overview, Personal, Employment and Activity tabs, info cards and pencil editing
 - 0.17.1: Always light mode
+- 0.17.2: Smaller search box and compact spacing
