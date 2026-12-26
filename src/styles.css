@@ -168,14 +168,13 @@
   .summary { @apply col-span-full my-2 rounded-xl border border-red-600 bg-surface p-3 text-left text-red-600; }
   .summary button { @apply min-h-8 border-0 bg-transparent p-0 text-left underline text-red-600; }
 
-  #hero { @apply -mx-4 mt-3 border-b border-line bg-surface pb-4 text-center; }
-  #hero .cover { @apply h-28 bg-gradient-to-br from-blue-600 via-indigo-500 to-sky-400; }
-  #hero .pic { @apply relative mx-auto -mt-14 grid size-28 place-items-center overflow-hidden rounded-full border-4 border-surface bg-soft text-3xl font-bold text-accent shadow-md; }
+  #hero { @apply py-5 text-center; }
+  #hero .pic { @apply relative mx-auto grid size-28 place-items-center overflow-hidden rounded-full bg-soft text-3xl font-bold text-accent; }
   #hero .pic img { @apply absolute inset-0 size-full object-cover; }
-  #hero h2 { @apply mt-2 px-4 text-2xl; }
-  #hero p { @apply px-4 text-muted; }
-  #hero-chips { @apply mt-3 flex flex-wrap justify-center gap-2 px-4; }
-  #hero-chips span { @apply rounded-full bg-soft px-3 py-1 text-xs font-semibold capitalize text-accent; }
+  #hero h2 { @apply mt-3 text-2xl; }
+  #hero p { @apply text-muted; }
+  #hero-chips { @apply mt-1 flex flex-wrap justify-center text-sm text-muted capitalize; }
+  #hero-chips span + span::before { content: "·"; @apply px-2; }
   #edit .section, #files-box.section { @apply -mx-4 mt-2 border-y border-line bg-surface px-4; }
 
   #toasts { @apply fixed inset-x-3 z-40; bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
