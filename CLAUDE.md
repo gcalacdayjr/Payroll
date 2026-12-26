@@ -14,6 +14,7 @@ Read other README sections only when needed.
 | `src/company.js` | Company setup, audit log, edit permissions |
 | `src/auth.js` | Accounts, sessions, roles |
 | `public/menu.js` | Full-screen app drawer and back navigation (add new functions to TILES) |
+| `public/toast.js`, `public/forms.js` | Toasts; form labels, validation and inline errors |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |

@@ -29,6 +29,8 @@
     <ul id="matches" class="list" hidden></ul>
     <p id="pick" class="empty"></p>
     <div id="conflict" class="card" hidden></div>
+    <div id="hero"><div class="cover"></div><div class="pic"><span id="initials"></span><img id="photo" alt="Employee photo" hidden></div>
+      <h2 id="hero-name"></h2><p id="hero-sub"></p><div id="hero-chips"></div></div>
     <form id="edit">
       <fieldset id="fields" disabled>
         <details class="section" open><summary>Basic and pay</summary>
@@ -43,7 +45,7 @@
       <div class="actions" id="actions" hidden><button type="button" id="cancel">Undo changes</button>
       <button class="primary">Save employee</button></div>
     </form>
-    <details id="files-box" class="section" hidden><summary>Photo and documents</summary><img id="photo" class="photo" alt="Employee photo" hidden>
+    <details id="files-box" class="section" hidden><summary>Photo and documents</summary>
       <div id="uploads"><label>Add photo <input id="photo-input" type="file" accept="image/*"></label>
       <label>Add document (PDF, JPG, PNG) <input id="doc-input" type="file" accept="application/pdf,image/jpeg,image/png"></label></div>
       <p id="file-note" role="status"></p><ul id="files" class="list"></ul></details>
@@ -154,10 +156,13 @@
     <section id="view-me" hidden><img id="my-photo" class="photo" alt="My photo" hidden><ul id="my-files" class="list"></ul><dl id="me"></dl><h2>My attendance</h2><ul id="my-days"></ul></section>
   </div>
 </main>
+<div id="toasts" role="status" aria-live="polite"></div>
 <footer id="version"></footer>
 <script src="version.js"></script>
+<script src="toast.js"></script>
 <script src="app.js"></script>
 <script src="account.js"></script>
 <script src="files.js"></script>
 <script src="payrun.js"></script>
 <script src="menu.js"></script>
+<script src="forms.js"></script>

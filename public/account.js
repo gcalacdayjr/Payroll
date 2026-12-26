@@ -83,10 +83,10 @@ $('login').onsubmit = async ev => {
     if (location.hash === '#setup') location.hash = '';
     show();
     sync();
-  } catch (err) { render(err.message); }
+  } catch (err) { formError($('login'), err.message, /character/.test(err.message) ? 'password' : null); }
 };
 $('signout').onclick = async () => {
-  if (await dirty()) return render('Upload waiting changes before signing out');
+  if (await dirty()) return blockError($('signout'), 'Upload waiting changes before signing out');
   await call('logout', {}).catch(() => {});
   await wipe();
   localStorage.removeItem('session');
@@ -120,8 +120,8 @@ $('user').onsubmit = async ev => {
       active: f.active.checked, proof: await proof(username, f.password.value) });
     $('user').reset();
     await loadUsers();
-    render('Account saved');
-  } catch (err) { render(err.message); }
+    toast('Account saved');
+  } catch (err) { formError($('user'), err.message, /taken/.test(err.message) ? 'username' : null); }
 };
 
 function renderMe(employees, records) {
@@ -148,8 +148,8 @@ $('password-form').onsubmit = async ev => {
   try {
     await call('password', { proof: await proof(username, f.current.value), next: await proof(username, f.next.value) });
     ev.target.reset();
-    render('Password changed');
-  } catch (err) { render(err.message); }
+    toast('Password changed');
+  } catch (err) { formError(ev.target, err.message, /Current/.test(err.message) ? 'current' : null); }
 };
 addEventListener('beforeinstallprompt', ev => {
   ev.preventDefault();
@@ -188,6 +188,6 @@ $('org').onsubmit = async ev => {
     await call('org', Object.fromEntries(new FormData(ev.target)));
     ev.target.reset();
     await loadCompany();
-    render('Saved');
-  } catch (err) { render(err.message); }
+    toast('Company setting saved');
+  } catch (err) { formError($('org'), err.message, /cut-off/.test(err.message) ? 'custom' : null); }
 };

@@ -4,6 +4,8 @@
 @source "../public/account.js";
 @source "../public/files.js";
 @source "../public/menu.js";
+@source "../public/toast.js";
+@source "../public/forms.js";
 @source "../public/payrun.js";
 
 @theme inline {
@@ -153,4 +155,33 @@
   #period-table select { @apply w-28 px-1 text-sm; }
   #period-table input { @apply w-14 px-1 text-center text-sm; }
   #period-table td:last-child { @apply whitespace-normal text-xs; }
+}
+
+@layer components {
+  label.float { @apply relative block; }
+  .float input, .float select { @apply h-14 w-full pt-5 pb-1; }
+  .float > span { @apply pointer-events-none absolute top-4 left-3 text-base text-muted transition-all; }
+  .float > :focus + span, .float > input:not(:placeholder-shown) + span, .float > select + span, .float > input[type="date"] + span { @apply top-1.5 text-xs; }
+  .float > :focus + span { @apply text-accent; }
+  [aria-invalid="true"] { @apply border-red-600; }
+  .error { @apply mt-1 block text-sm font-medium text-red-600; }
+  .summary { @apply col-span-full my-2 rounded-xl border border-red-600 bg-surface p-3 text-left text-red-600; }
+  .summary button { @apply min-h-8 border-0 bg-transparent p-0 text-left underline text-red-600; }
+
+  #hero { @apply -mx-4 mt-3 border-b border-line bg-surface pb-4 text-center; }
+  #hero .cover { @apply h-28 bg-gradient-to-br from-blue-600 via-indigo-500 to-sky-400; }
+  #hero .pic { @apply relative mx-auto -mt-14 grid size-28 place-items-center overflow-hidden rounded-full border-4 border-surface bg-soft text-3xl font-bold text-accent shadow-md; }
+  #hero .pic img { @apply absolute inset-0 size-full object-cover; }
+  #hero h2 { @apply mt-2 px-4 text-2xl; }
+  #hero p { @apply px-4 text-muted; }
+  #hero-chips { @apply mt-3 flex flex-wrap justify-center gap-2 px-4; }
+  #hero-chips span { @apply rounded-full bg-soft px-3 py-1 text-xs font-semibold capitalize text-accent; }
+  #edit .section, #files-box.section { @apply -mx-4 mt-2 border-y border-line bg-surface px-4; }
+
+  #toasts { @apply fixed inset-x-3 z-40; bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .toast { @apply absolute inset-x-0 flex items-center gap-2 rounded-xl bg-slate-900 py-2 pr-2 pl-4 text-white shadow-xl transition-all; bottom: calc(var(--i) * 0.6rem); z-index: calc(3 - var(--i)); scale: calc(1 - var(--i) * 0.04); animation: rise 0.2s ease-out; }
+  #toasts:hover .toast, #toasts:focus-within .toast { bottom: calc(var(--i) * 4.25rem); scale: 1; }
+  .toast span { @apply min-w-0 flex-1; }
+  .toast button { @apply border-0 bg-transparent px-3 text-blue-300; }
+  @media (min-width: 48rem), (orientation: landscape) { #toasts { @apply right-4 left-auto w-96; } }
 }

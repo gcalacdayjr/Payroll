@@ -33,6 +33,7 @@ for (const [title, fields] of Object.entries(PROFILE)) {
     if (type === 'checkbox') { label.className = 'check'; label.append(el, text); }
     else label.append(text, el);
     box.append(label);
+    el.name = k;
     profileInputs[k] = el;
   }
   $('profile').append(box);
@@ -75,7 +76,8 @@ async function render(message) {
   renderAttendance(list, records);
   renderMe(list, records);
   const waiting = [...list, ...records].filter(e => e.dirty).length;
-  $('status').textContent = message ||
+  if (message) toast(message);
+  $('status').textContent =
     (navigator.onLine ? 'Online' : 'Offline') + (waiting ? `, ${waiting} waiting to upload` : '');
 }
 
@@ -110,9 +112,11 @@ function dayRow(e, date, records, label, heading) {
       if (k === 'status' && !value) { el.value = old?.status ?? ''; return; }
       el.value = value;
       if (!old && k !== 'status') status.value = 'present';
-      await put({ late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
+      const next = { late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
         work_date: date, status: status.value, [k]: value, error: null,
-        dirty: true, stamp: crypto.randomUUID() }, 'attendance');
+        dirty: true, stamp: crypto.randomUUID() };
+      await put(next, 'attendance');
+      savedToast(`Attendance saved for ${e.name}`, 'attendance', old, next);
       sync();
     };
     const td = tr.insertCell();
@@ -277,10 +281,16 @@ function renderPeople(list) {
     if (key !== shownKey) { shownKey = key; fill(e); }
     shownRev = e?.base_rev ?? 0;
   }
+  const info = e ? JSON.parse(e.profile || '{}') : {};
+  const name = e?.name ?? (adding ? 'New employee' : 'No employee selected');
+  $('initials').textContent = e ? name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : '?';
+  $('hero-name').textContent = name;
+  $('hero-sub').textContent = [info.position, info.department].filter(Boolean).join(' · ') || (e ? e.employee_no : 'Search above to open a profile');
+  $('hero-chips').replaceChildren(...(e ? [statusOf(e), e.employee_no, e.pay_type, info.date_hired && `Hired ${info.date_hired}`] : [])
+    .filter(Boolean).map(t => el('span', t)));
   const conflicts = list.filter(x => x.conflict).length;
-  $('pick').textContent = adding ? 'New employee' : e ? `${e.name} · ${statusOf(e)}`
-    : (list.length ? 'Search a name or employee number to load the details.' : 'No employees yet.') +
-      (conflicts ? ` ${conflicts} record(s) need review: search "conflict".` : '');
+  $('pick').textContent = e?.error ? e.error : conflicts && !e ? `${conflicts} record(s) need review: search "conflict".`
+    : list.length ? '' : 'No employees yet.';
   $('conflict').hidden = !e?.conflict;
   if (e?.conflict) $('conflict').replaceChildren(
     `The server has a different version: ${e.conflict.name}, ${peso(e.conflict.rate_centavos)}. `, ...keepOrTake(e, 'employees'));
@@ -325,6 +335,26 @@ function choose(id) {
 $('find').oninput = showMatches;
 $('find').onkeydown = ev => { if (ev.key === 'Enter' && found()[0]) choose(found()[0].id); };
 
+const UNDOABLE = { employees: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active', 'profile'],
+  attendance: ['status', 'late_minutes', 'ot_minutes'] };
+async function restore(store, id, values) {
+  const now = await get(id, store);
+  if (!now) return false;
+  await put({ ...now, ...values, conflict: null, error: null, dirty: true, stamp: crypto.randomUUID() }, store);
+  if (store === 'employees') shownKey = undefined;
+  document.activeElement?.blur();
+  await render();
+  sync();
+  return true;
+}
+function savedToast(message, store, before, after) {
+  if (!before) return toast(message);
+  const pick = r => Object.fromEntries(UNDOABLE[store].map(k => [k, r[k]]));
+  const offer = (text, action, to, from) => toast(text, { action, run: async () => {
+    if (await restore(store, before.id, to)) offer(action === 'Undo' ? 'Change undone' : 'Change redone', action === 'Undo' ? 'Redo' : 'Undo', from, to);
+  } });
+  offer(message, 'Undo', pick(before), pick(after));
+}
 form.oninput = () => { touched = true; $('actions').hidden = false; };
 form.onsubmit = async ev => {
   ev.preventDefault();
@@ -341,6 +371,7 @@ form.onsubmit = async ev => {
   reset();
   await render();
   loadPerson();
+  savedToast(`Saved ${f.namedItem('name').value.trim()}`, 'employees', old, await get(selected, 'employees'));
   sync();
 };
 $('add').onclick = () => {

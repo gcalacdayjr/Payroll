@@ -19,7 +19,7 @@ async function renderFiles(employee, list, img) {
         try {
           const { name, url } = await fetchFile(f.id);
           Object.assign(document.createElement('a'), { href: url, download: name }).click();
-        } catch (err) { render(err.message); }
+        } catch (err) { blockError(b, err.message); }
       };
       const li = document.createElement('li'); li.append(b); return li;
     }));
@@ -72,7 +72,7 @@ async function loadScripts() {
     $('script-list').replaceChildren(...list.map(s => {
       const li = item(`${s.kind}: ${s.label}${s.kind === 'mail' ? ` (${s.plan}, ${s.used} of ${s.limit} today)` : ''} `), b = document.createElement('button');
       b.textContent = 'Remove';
-      b.onclick = async () => { await call('scripts', { remove: s.id }).catch(err => render(err.message)); loadScripts(); };
+      b.onclick = async () => { await call('scripts', { remove: s.id }).catch(err => blockError(b, err.message)); loadScripts(); };
       li.append(b); return li;
     }));
   } catch { $('script-list').replaceChildren(item('Connect to the internet to manage scripts.')); }
@@ -83,13 +83,13 @@ $('script').onsubmit = async ev => {
     await call('scripts', Object.fromEntries(new FormData(ev.target)));
     ev.target.reset();
     loadScripts();
-    render('Saved');
-  } catch (err) { render(err.message); }
+    toast('Script saved');
+  } catch (err) { formError($('script'), err.message); }
 };
 $('mail-test').onsubmit = async ev => {
   ev.preventDefault();
-  try { render('Test sent using ' + (await call('mail-test', { to: ev.target.elements.to.value })).used); loadScripts(); }
-  catch (err) { render(err.message); }
+  try { toast('Test sent using ' + (await call('mail-test', { to: ev.target.elements.to.value })).used); loadScripts(); }
+  catch (err) { formError(ev.target, err.message, 'to'); }
 };
 
 // Load the code ahead of the tap so that copying also works on iPhone.
@@ -97,8 +97,8 @@ for (const name of ['mailer', 'storage']) {
   const box = $('code-' + name), button = $('copy-' + name);
   fetch(`gas/${name}.gs`).then(r => r.text()).then(t => { box.value = t; });
   button.onclick = async () => {
-    try { await navigator.clipboard.writeText(box.value); render('Code copied'); }
-    catch { box.select(); render('Select all and copy the code'); }
+    try { await navigator.clipboard.writeText(box.value); toast('Code copied'); }
+    catch { box.select(); blockError(button, 'Select all and copy the code'); }
   };
 }
 $('make-secret').onclick = () => {

@@ -24,7 +24,7 @@ async function loadRuns() {
         const b = el('button', 'Void');
         b.onclick = async () => {
           if (!confirm('Void this pay run? Its days can then be paid again.')) return;
-          try { await call('payruns', { void: r.id }); loadRuns(); } catch (err) { render(err.message); }
+          try { await call('payruns', { void: r.id }); loadRuns(); toast('Pay run voided'); } catch (err) { blockError(b, err.message); }
         };
         li.append(b);
       }
@@ -45,12 +45,12 @@ $('run-form').onsubmit = async ev => {
       `${r.name} · ${r.employee_no}: ${r.days} day(s) to pay${r.already ? `, ${r.already} already paid (left out)` : ''}`)));
     if (!rows.length) $('run-preview').replaceChildren(item('No active employees are in this pay group.'));
     $('run-pay').hidden = !rows.some(r => r.days);
-  } catch (err) { render(err.message); }
+  } catch (err) { formError($('run-form'), err.message); }
 };
 $('run-pay').onclick = async () => {
   if (!confirm('Mark these days as paid?')) return;
   $('run-pay').disabled = true;
-  try { const r = await call('payruns', current()); await loadRuns(); render(`${r.days} day(s) marked as paid`); }
-  catch (err) { render(err.message); }
+  try { const r = await call('payruns', current()); await loadRuns(); toast(`${r.days} day(s) marked as paid`); }
+  catch (err) { blockError($('run-pay'), err.message); }
   $('run-pay').disabled = false;
 };
