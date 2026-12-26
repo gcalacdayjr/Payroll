@@ -111,3 +111,12 @@ test('a paid day cannot be paid again or edited', async () => {
     body: JSON.stringify({ id: 'p_2026-01-02', employee_id: 'p', work_date: '2026-01-02', status: 'absent', late_minutes: 0, ot_minutes: 0 }) }), env);
   assert.equal(res.status, 423);
 });
+test('computes late, undertime, overtime and night minutes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const compute = new Function(readFileSync(new URL('../public/time.js', import.meta.url), 'utf8') + 'return computeTimes;')();
+  const day = { start: '08:00', end: '17:00', rest: 60 };
+  assert.deepEqual(compute('08:10', '18:30', day), { late_minutes: 10, undertime_minutes: 0, ot_minutes: 90, night_minutes: 0 });
+  assert.equal(compute('08:00', '16:00', day).undertime_minutes, 60);
+  assert.deepEqual(compute('22:00', '06:00', { start: '22:00', end: '06:00', rest: 60 }),
+    { late_minutes: 0, undertime_minutes: 0, ot_minutes: 0, night_minutes: 480 });
+});

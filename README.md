@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.17.2
+**Version:** 0.18.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -92,7 +92,11 @@ Setup for each script: at script.google.com create a project, paste the file, ad
 ## Pay groups and pay runs
 A pay group has a schedule: daily, weekly, semi-monthly, monthly or custom start days. Employees join by `pay_group` in their 201 file. A pay run records each paid day in `paid_days` (one row per employee per date), so overlapping periods leave paid days out. Monthly pay type covers calendar days; daily and hourly cover days marked present. Paid attendance up to the run date is locked until the run is voided. No amounts are computed yet.
 
+## Time and attendance
+Shifts and extra holidays are under Company Setup; `shift` and `rest_day` are in the 201 Employment section. Time in/out computes late, undertime, overtime (after shift end; rest day: beyond 8 hours) and night minutes (10 p.m. to 6 a.m.). No grace period. 2027 holidays follow Proclamation 1427; add Eid dates and any 2026 dates by hand.
+
 ## Gaps and open questions
+- [ ] Overtime needs approval, and time corrections need maker-checker
 - [ ] Pay amounts, paid leave, holidays and rest days for daily-paid employees
 - [ ] Files cannot be deleted from the app; real Google scripts not yet tested
 - [ ] Managers see all employees, not only their department
@@ -142,3 +146,4 @@ See `CLAUDE.md`.
 - 0.17.0: Employee profile with side photo, Overview, Personal, Employment and Activity tabs, info cards and pencil editing
 - 0.17.1: Always light mode
 - 0.17.2: Smaller search box and compact spacing
+- 0.18.0: Holidays, shifts, rest days and time in/out computation

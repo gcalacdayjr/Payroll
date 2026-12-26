@@ -79,12 +79,12 @@
       </div>
       <ul id="summary"></ul>
       <div id="att-detail" hidden><h2 id="att-name"></h2><p id="att-total"></p>
-        <div class="scroll"><table id="period-table"><thead><tr><th>Date</th><th>Status</th><th>Late</th><th>OT</th><th></th></tr></thead><tbody id="period-days"></tbody></table></div></div>
+        <div class="scroll"><table id="period-table"><thead><tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Late</th><th>OT</th><th></th></tr></thead><tbody id="period-days"></tbody></table></div></div>
     </section>
     <section id="view-daily" hidden>
       <div class="bar"><label>Date <input id="date" type="date" required></label></div>
       <div class="scroll"><table>
-        <thead><tr><th>Name</th><th>Status</th><th>Late (min)</th><th>Overtime (min)</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Status</th><th>In</th><th>Out</th><th>Late (min)</th><th>Overtime (min)</th><th></th></tr></thead>
         <tbody id="days"></tbody>
       </table></div>
     </section>
@@ -101,10 +101,16 @@
     </section>
     <section id="view-company" hidden>
       <div id="org-box"><form id="org" class="panel">
-        <label>Type <select name="type"><option value="department">Department</option><option value="cost_center">Cost center</option><option value="pay_group">Pay group</option></select></label>
-        <label>Name <input name="name" required></label>
-        <label>Pay schedule (pay group) <select name="scheme"><option value="day">Daily</option><option value="week">Weekly (Mon–Sun)</option><option value="1,16">Semi-monthly: 1–15, 16–end</option><option value="11,26">Semi-monthly: 11–25, 26–10</option><option value="6,21">Semi-monthly: 6–20, 21–5</option><option value="1">Monthly</option><option value="custom">Custom cut-off</option></select></label>
-        <label>Custom start days <input name="custom" placeholder="8,23"></label>
+        <label>Type <select name="type"><option value="department">Department</option><option value="cost_center">Cost center</option><option value="pay_group">Pay group</option><option value="shift">Shift</option><option value="holiday">Holiday</option></select></label>
+        <label data-for="department cost_center pay_group shift">Name <input name="name" required></label>
+        <label data-for="shift">Shift start <input name="start" type="time" value="08:00"></label>
+        <label data-for="shift">Shift end <input name="end" type="time" value="17:00"></label>
+        <label data-for="shift">Break (minutes) <input name="rest" type="number" min="0" max="240" value="60"></label>
+        <label data-for="holiday">Holiday date <input name="date" type="date"></label>
+        <label data-for="holiday">Holiday name <input name="title"></label>
+        <label data-for="holiday">Holiday type <select name="kind"><option value="regular">Regular holiday</option><option value="special">Special non-working day</option></select></label>
+        <label data-for="pay_group">Pay schedule (pay group) <select name="scheme"><option value="day">Daily</option><option value="week">Weekly (Mon–Sun)</option><option value="1,16">Semi-monthly: 1–15, 16–end</option><option value="11,26">Semi-monthly: 11–25, 26–10</option><option value="6,21">Semi-monthly: 6–20, 21–5</option><option value="1">Monthly</option><option value="custom">Custom cut-off</option></select></label>
+        <label data-for="pay_group">Custom start days <input name="custom" placeholder="8,23"></label>
         <button class="primary">Save</button>
       </form>
       <ul id="org-list" class="list"></ul></div>
@@ -163,6 +169,7 @@
 <footer id="version"></footer>
 <script src="version.js"></script>
 <script src="toast.js"></script>
+<script src="time.js"></script>
 <script src="app.js"></script>
 <script src="account.js"></script>
 <script src="files.js"></script>

@@ -68,6 +68,12 @@ export const MIGRATIONS = [
       to_date TEXT NOT NULL, at TEXT NOT NULL, username TEXT NOT NULL, voided INTEGER NOT NULL DEFAULT 0)`,
     `CREATE TABLE paid_days (company_id TEXT NOT NULL, employee_id TEXT NOT NULL, work_date TEXT NOT NULL, run_id TEXT NOT NULL,
       PRIMARY KEY (company_id, employee_id, work_date))`
+  ],
+  [
+    `ALTER TABLE attendance ADD COLUMN time_in TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE attendance ADD COLUMN time_out TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE attendance ADD COLUMN undertime_minutes INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE attendance ADD COLUMN night_minutes INTEGER NOT NULL DEFAULT 0`
   ]
 ];
 

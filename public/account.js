@@ -92,6 +92,7 @@ $('signout').onclick = async () => {
   await wipe();
   localStorage.removeItem('session');
   localStorage.removeItem('owner');
+  localStorage.removeItem('org');
   show();
 };
 
@@ -168,7 +169,8 @@ const item = text => Object.assign(document.createElement('li'), { textContent: 
 async function loadLists() {
   try {
     const org = await call('org');
-    for (const type of ['department', 'cost_center', 'pay_group'])
+    localStorage.setItem('org', JSON.stringify(org));
+    for (const type of ['department', 'cost_center', 'pay_group', 'shift'])
       $('list-' + type).replaceChildren(...org.filter(o => o.type === type).map(o => new Option(o.name)));
   } catch { /* offline: the fields still accept typing */ }
 }
@@ -192,3 +194,13 @@ $('org').onsubmit = async ev => {
     toast('Company setting saved');
   } catch (err) { formError($('org'), err.message, /cut-off/.test(err.message) ? 'custom' : null); }
 };
+
+// Show only the fields of the chosen setup type.
+const orgFields = () => {
+  const type = $('org').elements.type.value;
+  for (const label of $('org').querySelectorAll('[data-for]')) label.hidden = !label.dataset.for.split(' ').includes(type);
+  $('org').elements.namedItem('name').required = type !== 'holiday';
+};
+$('org').elements.type.addEventListener('change', orgFields);
+$('org').addEventListener('reset', () => setTimeout(orgFields));
+orgFields();

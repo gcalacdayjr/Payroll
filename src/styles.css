@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../public/index.html";
 @source "../public/app.js";
+@source "../public/time.js";
 @source "../public/account.js";
 @source "../public/files.js";
 @source "../public/menu.js";
@@ -243,3 +244,24 @@
 }
 /* Keep the + button clear of toasts. */
 body:has(.toast) .fab { bottom: calc(10rem + env(safe-area-inset-bottom)); }
+
+/* Daily attendance rows: date and status on top, then times, late and overtime. */
+@layer components {
+  #org label[hidden] { display: none; }
+  .day-note { @apply block text-xs font-medium text-accent; }
+  #period-table thead { display: none; }
+  #period-table tbody, #days { display: block; }
+  #period-table tr, #days tr { @apply grid grid-cols-4 items-end gap-1 border-b border-line p-2; }
+  #period-table td, #days td { @apply flex flex-col items-stretch justify-end gap-0 border-0 p-0; }
+  #period-table td:first-child, #days td:first-child { grid-column: span 2; }
+  #period-table td:nth-child(2), #days td:nth-child(2) { grid-column: span 2; }
+  #period-table td:last-child, #days td:last-child { grid-column: 1 / -1; }
+  #period-table td:nth-child(n+3):not(:last-child)::before, #days td:nth-child(n+3):not(:last-child)::before { content: attr(data-label); @apply text-[0.65rem] text-muted; }
+  #days td:first-child::before, #days td:nth-child(2)::before, #days td:last-child::before { content: none; }
+  #period-table select, #days select, #period-table input, #days input { @apply w-full min-w-0 px-1 text-sm; }
+  .scroll:has(#days) thead { display: none; }
+}
+/* Two fields per line so that times with AM and PM fit on a phone. */
+@layer components {
+  #period-table td:nth-child(n+3):not(:last-child), #days td:nth-child(n+3):not(:last-child) { grid-column: span 2; }
+}

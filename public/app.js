@@ -2,11 +2,14 @@ const $ = id => document.getElementById(id);
 const form = $('edit');
 const STORES = ['employees', 'attendance'];
 let db, editing = null, syncing = false, again = false, reloadWaiting = false;
+// Company setup is kept on the device so shifts and holidays work offline.
+const orgList = () => JSON.parse(localStorage.getItem('org') || '[]');
 const PROFILE = {
   'Personal': { birth_date: 'date', sex: ['female', 'male'], civil_status: ['single', 'married', 'widowed', 'separated'],
     mobile: 'tel', email: 'email', address: 'text' },
   'Employment': { date_hired: 'date', position: 'text', department: 'text',
-    cost_center: 'text', pay_group: 'text',
+    cost_center: 'text', pay_group: 'text', shift: 'text',
+    rest_day: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
     employment_status: ['probationary', 'regular', 'project', 'fixed-term', 'separated'], date_separated: 'date' },
   'Bank': { bank_name: 'text', account_name: 'text', account_no: 'text' },
   'Government numbers': { sss_no: 'text', philhealth_no: 'text', pagibig_no: 'text', tin: 'text' },
@@ -25,7 +28,7 @@ for (const [title, fields] of Object.entries(PROFILE)) {
     const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
     if (Array.isArray(type)) el.append(new Option('not set', ''), ...type.map(v => new Option(v)));
     else el.type = type;
-    if (['department', 'cost_center', 'pay_group'].includes(k)) {
+    if (['department', 'cost_center', 'pay_group', 'shift'].includes(k)) {
       el.setAttribute('list', 'list-' + k);
       box.append(Object.assign(document.createElement('datalist'), { id: 'list-' + k }));
     }
@@ -98,35 +101,55 @@ const keepOrTake = (rec, store) => [['Keep mine', true], ['Use server', false]].
 function dayRow(e, date, records, label, heading) {
   const id = `${e.id}_${date}`, rec = records.find(r => r.id === id);
   const tr = document.createElement('tr');
-  Object.assign(tr.insertCell(), { textContent: label }).dataset.label = heading;
+  const first = Object.assign(tr.insertCell(), { textContent: label });
+  first.dataset.label = heading;
+  const holiday = orgList().find(o => o.type === 'holiday' && o.name === date)?.details ?? HOLIDAYS[date];
+  const profile = JSON.parse(e.profile || '{}');
+  const restDay = profile.rest_day === new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+  for (const text of [holiday, restDay && 'Rest day']) if (text) first.append(el('small', text, 'day-note'));
   const status = document.createElement('select');
   status.append(new Option('—', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));
   status.value = rec?.status ?? '';
   const number = k => Object.assign(document.createElement('input'),
     { type: 'number', min: 0, max: 1440, step: 1, value: rec?.[k] ?? 0 });
-  const fields = { status, late_minutes: number('late_minutes'), ot_minutes: number('ot_minutes') };
+  const clock = k => Object.assign(document.createElement('input'), { type: 'time', value: rec?.[k] ?? '' });
+  const fields = { status, time_in: clock('time_in'), time_out: clock('time_out'),
+    late_minutes: number('late_minutes'), ot_minutes: number('ot_minutes') };
   for (const [k, el] of Object.entries(fields)) {
     el.setAttribute('aria-label', `${k.replace('_', ' ')} for ${e.name}`);
     el.onchange = async () => {
-      const value = k === 'status' ? el.value : Math.min(1440, Math.max(0, Math.round(Number(el.value) || 0)));
+      const value = k === 'status' || k.startsWith('time_') ? el.value : Math.min(1440, Math.max(0, Math.round(Number(el.value) || 0)));
       const old = await get(id, 'attendance');
       if (k === 'status' && !value) { el.value = old?.status ?? ''; return; }
       el.value = value;
       if (!old && k !== 'status') status.value = 'present';
       const next = { late_minutes: 0, ot_minutes: 0, base_rev: 0, ...old, id, employee_id: e.id,
-        work_date: date, status: status.value, [k]: value, error: null,
+        work_date: date, status: status.value || 'present', [k]: value, error: null,
         dirty: true, stamp: crypto.randomUUID() };
+      // Times fill in late, undertime, overtime and night minutes from the employee's shift.
+      if (k.startsWith('time_')) {
+        const found = orgList().find(o => o.type === 'shift' && o.name === profile.shift)?.details.match(/^(.{5})-(.{5}) (\d+)$/);
+        const shift = found && { start: found[1], end: found[2], rest: +found[3] };
+        const result = computeTimes(next.time_in, next.time_out, shift, restDay || next.status === 'restday');
+        // Without a shift, typed late and overtime values are kept.
+        Object.assign(next, shift || restDay ? result : { night_minutes: result.night_minutes });
+        fields.late_minutes.value = next.late_minutes;
+        fields.ot_minutes.value = next.ot_minutes;
+        if (value && next.status !== 'restday') status.value = next.status = 'present';
+      }
       await put(next, 'attendance');
       savedToast(`Attendance saved for ${e.name}`, 'attendance', old, next);
       sync();
     };
     const td = tr.insertCell();
-    td.dataset.label = { status: 'Status', late_minutes: 'Late (min)', ot_minutes: 'Overtime (min)' }[k];
+    td.dataset.label = { status: 'Status', time_in: 'Time in', time_out: 'Time out', late_minutes: 'Late (min)', ot_minutes: 'Overtime (min)' }[k];
     td.append(el);
   }
   const note = tr.insertCell();
   note.textContent = rec?.conflict ? `Conflict (server: ${rec.conflict.status}, late ${rec.conflict.late_minutes}, OT ${rec.conflict.ot_minutes}) `
     : rec?.error || (rec?.dirty ? 'Waiting to upload' : '');
+  const extra = [rec?.undertime_minutes && `Undertime ${rec.undertime_minutes}m`, rec?.night_minutes && `Night ${rec.night_minutes}m`].filter(Boolean);
+  if (extra.length) note.prepend(el('small', extra.join(' · '), 'day-note'));
   if (rec?.conflict) note.append(...keepOrTake(rec, 'attendance'));
   return tr;
 }
@@ -154,9 +177,10 @@ function periodOf(scheme, day) {
 }
 function totals(rows) {
   const count = status => rows.filter(r => r.status === status).length;
-  const sum = k => rows.reduce((n, r) => n + r[k], 0);
+  const sum = k => rows.reduce((n, r) => n + (r[k] || 0), 0);
   return [['Present', count('present')], ['Absent', count('absent')], ['Leave', count('leave')], ['Rest day', count('restday')],
-    ['Late days', rows.filter(r => r.late_minutes > 0).length], ['Late min', sum('late_minutes')], ['OT hours', +(sum('ot_minutes') / 60).toFixed(2)]];
+    ['Late days', rows.filter(r => r.late_minutes > 0).length], ['Late min', sum('late_minutes')], ['OT hours', +(sum('ot_minutes') / 60).toFixed(2)],
+    ['Undertime min', sum('undertime_minutes')], ['Night hours', +(sum('night_minutes') / 60).toFixed(2)]];
 }
 const chips = rows => totals(rows).map(([k, v]) => {
   const c = el('span', '', 'chip'); c.append(el('b', String(v)), k); return c;
@@ -432,7 +456,7 @@ $('find').oninput = showMatches;
 $('find').onkeydown = ev => { if (ev.key === 'Enter' && found()[0]) choose(found()[0].id); };
 
 const UNDOABLE = { employees: ['employee_no', 'name', 'pay_type', 'rate_centavos', 'active', 'profile'],
-  attendance: ['status', 'late_minutes', 'ot_minutes'] };
+  attendance: ['status', 'late_minutes', 'ot_minutes', 'time_in', 'time_out', 'undertime_minutes', 'night_minutes'] };
 async function restore(store, id, values) {
   const now = await get(id, store);
   if (!now) return false;

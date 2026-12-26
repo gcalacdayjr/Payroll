@@ -17,11 +17,13 @@ const TABLES = {
       (e.profile === undefined || (typeof e.profile === 'string' && e.profile.length <= 20000))
   },
   attendance: {
-    fields: ['employee_id', 'work_date', 'status', 'late_minutes', 'ot_minutes'],
+    fields: ['employee_id', 'work_date', 'status', 'late_minutes', 'ot_minutes', 'time_in', 'time_out', 'undertime_minutes', 'night_minutes'],
     list: "SELECT * FROM attendance WHERE company_id = ? AND work_date >= date('now', '-62 days')",
     valid: a => a.id === `${a.employee_id}_${a.work_date}` && /^\d{4}-\d\d-\d\d$/.test(a.work_date) &&
       ['present', 'absent', 'leave', 'restday'].includes(a.status) &&
-      count(a.late_minutes, 1440) && count(a.ot_minutes, 1440)
+      count(a.late_minutes, 1440) && count(a.ot_minutes, 1440) &&
+      [a.time_in, a.time_out].every(t => t === undefined || /^(([01]\d|2[0-3]):[0-5]\d)?$/.test(t)) &&
+      [a.undertime_minutes, a.night_minutes].every(n => n === undefined || count(n, 1440))
   }
 };
 
@@ -65,6 +67,9 @@ export default {
     const old = await find();
     // Older app versions send no profile; keep the stored one.
     if (name === 'employees') r.profile ??= old?.profile ?? '{}';
+    // Older app versions send no times; keep the stored ones.
+    if (name === 'attendance') for (const k of ['time_in', 'time_out']) r[k] ??= old?.[k] ?? '';
+    if (name === 'attendance') for (const k of ['undertime_minutes', 'night_minutes']) r[k] ??= old?.[k] ?? 0;
     // A repeated upload of the same data succeeds without a second write.
     if (old && fields.every(k => old[k] === r[k])) return json(old);
 
