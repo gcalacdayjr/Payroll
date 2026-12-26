@@ -4,6 +4,7 @@
 @source "../public/account.js";
 @source "../public/files.js";
 @source "../public/menu.js";
+@source "../public/payrun.js";
 
 @theme inline {
   --color-ink: light-dark(var(--color-slate-800), var(--color-slate-100));

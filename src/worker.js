@@ -1,5 +1,6 @@
 import { ensureSchema } from './schema.js';
 import { authRoutes, currentUser } from './auth.js';
+import { payrunRoutes } from './payrun.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -34,6 +35,7 @@ export default {
     const user = await currentUser(req, env.DB);
     if (!user) return json({ error: 'Please sign in again' }, 401);
     if (['scripts', 'mail-test', 'files'].includes(name)) return fileRoutes(name, req, env.DB, user, json);
+    if (name === 'payruns') return payrunRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
@@ -66,6 +68,11 @@ export default {
     // A repeated upload of the same data succeeds without a second write.
     if (old && fields.every(k => old[k] === r[k])) return json(old);
 
+    // Attendance that was already paid for (up to the day of the pay run) is locked.
+    if (name === 'attendance' && await env.DB.prepare(`SELECT 1 AS x FROM paid_days p JOIN pay_runs y ON y.id = p.run_id
+        WHERE p.company_id = ? AND p.employee_id = ? AND p.work_date = ? AND p.work_date <= substr(y.at, 1, 10)`)
+        .bind(company, r.employee_id, r.work_date).first())
+      return json({ error: 'That day is already paid. Void the pay run to change it', server: old }, 423);
     const values = fields.map(k => r[k]);
     const now = new Date().toISOString();
     const res = old

@@ -62,6 +62,12 @@ export const MIGRATIONS = [
     `ALTER TABLE gas_scripts ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'`,
     `ALTER TABLE gas_scripts ADD COLUMN sent INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE gas_scripts ADD COLUMN window_start INTEGER NOT NULL DEFAULT 0`
+  ],
+  [
+    `CREATE TABLE pay_runs (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, pay_group TEXT NOT NULL, from_date TEXT NOT NULL,
+      to_date TEXT NOT NULL, at TEXT NOT NULL, username TEXT NOT NULL, voided INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE TABLE paid_days (company_id TEXT NOT NULL, employee_id TEXT NOT NULL, work_date TEXT NOT NULL, run_id TEXT NOT NULL,
+      PRIMARY KEY (company_id, employee_id, work_date))`
   ]
 ];
 

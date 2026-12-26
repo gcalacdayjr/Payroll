@@ -10,6 +10,7 @@ Read other README sections only when needed.
 | `src/schema.js` | D1 tables and changes, applied automatically |
 | `src/files.js`, `public/files.js` | Photos, documents, mail rotation |
 | `public/gas/` | Apps Script code shown in the in-app setup guide |
+| `src/payrun.js`, `public/payrun.js` | Pay runs; `paid_days` prevents paying a day twice |
 | `src/company.js` | Company setup, audit log, edit permissions |
 | `src/auth.js` | Accounts, sessions, roles |
 | `public/menu.js` | Full-screen app drawer and back navigation (add new functions to TILES) |

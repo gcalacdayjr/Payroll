@@ -132,8 +132,12 @@ const shift = (day, n) => iso(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice
 const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const nice = (day, opts) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-PH', { timeZone: 'UTC', month: 'short', day: 'numeric', ...opts });
 function period() {
-  const scheme = $('scheme').value, day = anchor ?? localToday();
-  if (scheme === 'custom') return [$('from').value, $('to').value];
+  const scheme = $('scheme').value;
+  return scheme === 'custom' ? [$('from').value, $('to').value] : periodOf(scheme, anchor ?? localToday());
+}
+// Scheme: 'day', 'week', or the start day(s) of the month such as '1,16'.
+function periodOf(scheme, day) {
+  if (scheme === 'day') return [day, day];
   if (scheme === 'week') {
     const from = shift(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
     return [from, shift(from, 6)];
@@ -201,12 +205,19 @@ function renderAttendance(employees, records) {
   body.replaceChildren(...employees.filter(e => e.active).map(e => dayRow(e, date, records, e.name, 'Name')));
 }
 
+let notice = '';
 async function syncStore(store) {
   for (const e of (await all(store)).filter(x => x.dirty && !x.conflict)) {
     const res = await api(store, 'PUT', e);
     if (res.status === 401) throw new Error('Please sign in again');
     if (res.status >= 500) throw new Error('Server error, will retry');
     const data = await res.json();
+    if (res.status === 423) { // already paid: drop the local change
+      if (data.server) await put({ ...data.server, base_rev: data.server.rev }, store);
+      else await tx('readwrite', x => x.delete(e.id), store);
+      notice = data.error;
+      continue;
+    }
     const now = await get(e.id, store);
     const changed = now.stamp !== e.stamp; // edited while uploading
     if (res.ok) await put(changed ? { ...now, base_rev: data.rev } : { ...data, base_rev: data.rev }, store);
@@ -234,7 +245,8 @@ async function sync() {
     if (message === 'Please sign in again') { localStorage.removeItem('session'); show(); }
   }
   syncing = false;
-  await render(message);
+  await render(message || notice);
+  notice = '';
   if (again) { again = false; if (!message) sync(); }
 }
 

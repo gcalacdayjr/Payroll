@@ -17,7 +17,12 @@ export async function companyRoutes(name, req, db, me, json) {
   if (!EDIT_EMPLOYEES.includes(me.role)) return json({ error: 'Not allowed' }, 403);
   const b = await req.json().catch(() => null);
   if (!['department', 'cost_center', 'pay_group'].includes(b?.type) || !b.name?.trim()) return json({ error: 'Enter a type and name' }, 400);
-  const details = b.type === 'pay_group' ? `${b.frequency || ''} ${b.cutoffs || ''}`.trim().slice(0, 100) : '';
+  const scheme = b.scheme === 'custom' ? String(b.custom).replaceAll(' ', '') : b.scheme;
+  const starts = String(scheme).split(',').map(Number);
+  if (b.type === 'pay_group' && !['day', 'week'].includes(scheme) &&
+      !(starts.length <= 2 && starts.every((d, i) => Number.isInteger(d) && d >= 1 && d <= 28 && (!i || d > starts[0]))))
+    return json({ error: 'For custom cut-offs, enter one or two start days from 1 to 28, such as 8,23' }, 400);
+  const details = b.type === 'pay_group' ? scheme : '';
   await db.prepare(`INSERT INTO org_items (id, company_id, type, name, details) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(company_id, type, name) DO UPDATE SET details = excluded.details`)
     .bind(crypto.randomUUID(), me.company_id, b.type, b.name.trim().slice(0, 80), details).run();

@@ -98,3 +98,16 @@ test('mail moves to the next script only when the limit is reached', async () =>
   assert.equal((await post('scripts', { kind: 'mail', label: 'x', secret: 's'.repeat(30), url: 'https://example.com/exec' }, admin)).status, 400);
   globalThis.fetch = realFetch;
 });
+test('a paid day cannot be paid again or edited', async () => {
+  await post('org', { type: 'pay_group', name: 'A', scheme: '1,16' }, admin);
+  await put({ id: 'p', employee_no: '9', name: 'Paid Person', pay_type: 'monthly', rate_centavos: 100, active: 1,
+    profile: JSON.stringify({ pay_group: 'A' }), base_rev: 0 });
+  const run = async body => (await post('payruns', { group: 'A', from: '2026-01-01', to: '2026-01-15', ...body }, admin));
+  assert.equal((await (await run({})).json()).days, 15);
+  assert.equal((await run({})).status, 400);
+  // An overlapping 11-25 period pays only the days not yet paid.
+  assert.equal((await (await run({ from: '2026-01-11', to: '2026-01-25' })).json()).days, 10);
+  const res = await worker.fetch(new Request('https://x/api/attendance', { method: 'PUT', headers: { Authorization: 'Bearer ' + admin },
+    body: JSON.stringify({ id: 'p_2026-01-02', employee_id: 'p', work_date: '2026-01-02', status: 'absent', late_minutes: 0, ot_minutes: 0 }) }), env);
+  assert.equal(res.status, 423);
+});

@@ -17,6 +17,7 @@ const TILES = [
   ['Manage', 'Employees', 'people', 'bg-purple-100 text-purple-700', [...EDITORS, 'approver'], () => open_('employees')],
   ['Manage', 'Attendance', 'calendar', 'bg-indigo-100 text-indigo-700', STAFF, () => open_('attendance')],
   ['Manage', 'Daily Entry', 'clock', 'bg-purple-100 text-purple-700', ['admin', 'hr', 'manager', 'timekeeper'], () => open_('daily')],
+  ['Manage', 'Pay Runs', 'card', 'bg-green-100 text-green-700', ['admin', 'payroll', 'approver'], () => open_('payruns')],
   ['Manage', 'Company Setup', 'building', 'bg-orange-100 text-orange-700', EDITORS, () => open_('company', 'org')],
   ['Manage', 'Manage Users', 'shield', 'bg-green-100 text-green-700', ['admin', 'hr'], () => open_('users')],
   ['Manage', 'Upload Now', 'upload', 'bg-amber-100 text-amber-700', STAFF, () => { history.back(); sync(); }],

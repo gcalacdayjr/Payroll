@@ -23,7 +23,7 @@
       <div class="drawer-head"><button id="drawer-back" class="back" aria-label="Close menu">←</button><div><h2>All Tools</h2><p>Manage your company and account</p></div></div>
       <div id="tiles"></div>
     </div>
-    <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span>Company</span></button><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Menu</span></button><button id="tab-daily" hidden></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
+    <nav><button id="tab-employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Employees</span></button><button id="tab-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Attendance</span></button><button id="tab-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Accounts</span></button><button id="tab-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>My record</span></button><button id="tab-company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span>Company</span></button><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Menu</span></button><button id="tab-daily" hidden></button><button id="tab-payruns" hidden></button><button id="tab-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
     <section id="view-employees">
     <label>Find employee <input id="find" type="search" placeholder="Name or employee number" autocomplete="off"></label>
     <ul id="matches" class="list" hidden></ul>
@@ -98,8 +98,8 @@
       <div id="org-box"><form id="org" class="panel">
         <label>Type <select name="type"><option value="department">Department</option><option value="cost_center">Cost center</option><option value="pay_group">Pay group</option></select></label>
         <label>Name <input name="name" required></label>
-        <label>Pay frequency (pay group) <select name="frequency"><option>semi-monthly</option><option>weekly</option><option>monthly</option></select></label>
-        <label>Cut-off dates (pay group) <input name="cutoffs" placeholder="1-15, 16-end"></label>
+        <label>Pay schedule (pay group) <select name="scheme"><option value="day">Daily</option><option value="week">Weekly (Mon–Sun)</option><option value="1,16">Semi-monthly: 1–15, 16–end</option><option value="11,26">Semi-monthly: 11–25, 26–10</option><option value="6,21">Semi-monthly: 6–20, 21–5</option><option value="1">Monthly</option><option value="custom">Custom cut-off</option></select></label>
+        <label>Custom start days <input name="custom" placeholder="8,23"></label>
         <button class="primary">Save</button>
       </form>
       <ul id="org-list" class="list"></ul></div>
@@ -131,6 +131,16 @@
       </div>
       <div id="audit-box"><h2>Activity and pay history</h2><ul id="audit" class="list"></ul></div>
     </section>
+    <section id="view-payruns" hidden>
+      <form id="run-form" class="panel">
+        <label>Pay group <select id="run-group" required></select></label>
+        <div class="actions"><button type="button" id="run-prev" aria-label="Previous period">‹ Previous</button><button type="button" id="run-next" aria-label="Next period">Next ›</button></div>
+        <label>From <input id="run-from" type="date" required></label><label>To <input id="run-to" type="date" required></label>
+        <button class="primary">Preview</button>
+      </form>
+      <ul id="run-preview" class="list"></ul><button id="run-pay" class="primary w-full" hidden>Finalize: mark days as paid</button>
+      <h2>Pay runs</h2><ul id="runs" class="list"></ul>
+    </section>
     <section id="view-profile" hidden>
       <div class="hero"><span id="big-avatar" class="avatar big"></span><div><h2 id="my-name"></h2><p id="my-user"></p></div></div>
       <dl class="stats"><div><dd id="s-employees">0</dd><dt>Employees</dt></div><div><dd id="s-active">0</dd><dt>Active</dt></div><div><dd id="s-waiting">0</dd><dt>To upload</dt></div></dl>
@@ -149,4 +159,5 @@
 <script src="app.js"></script>
 <script src="account.js"></script>
 <script src="files.js"></script>
+<script src="payrun.js"></script>
 <script src="menu.js"></script>
