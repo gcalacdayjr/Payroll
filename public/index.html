@@ -27,8 +27,26 @@
     <section id="view-employees">
     <label>Find employee <input id="find" type="search" placeholder="Name or employee number" autocomplete="off"></label>
     <ul id="matches" class="list" hidden></ul>
-    <p id="pick" class="empty">Type a name or employee number to view a record.</p>
-    <article id="person" hidden><img id="person-photo" class="photo" alt="Employee photo" hidden><div id="person-info"></div><ul id="person-files" class="list"></ul></article>
+    <p id="pick" class="empty"></p>
+    <div id="conflict" class="card" hidden></div>
+    <form id="edit">
+      <fieldset id="fields" disabled>
+        <details class="section" open><summary>Basic and pay</summary>
+          <label>Employee no. <input name="employee_no" required></label>
+          <label>Name <input name="name" required></label>
+          <label>Pay type <select name="pay_type"><option>monthly</option><option>daily</option><option>hourly</option></select></label>
+          <label>Rate (₱) <input name="rate" type="number" min="0" step="0.01" required></label>
+          <label class="check"><input name="active" type="checkbox"> Active</label>
+        </details>
+        <div id="profile"></div>
+      </fieldset>
+      <div class="actions" id="actions" hidden><button type="button" id="cancel">Undo changes</button>
+      <button class="primary">Save employee</button></div>
+    </form>
+    <details id="files-box" class="section" hidden><summary>Photo and documents</summary><img id="photo" class="photo" alt="Employee photo" hidden>
+      <div id="uploads"><label>Add photo <input id="photo-input" type="file" accept="image/*"></label>
+      <label>Add document (PDF, JPG, PNG) <input id="doc-input" type="file" accept="application/pdf,image/jpeg,image/png"></label></div>
+      <p id="file-note" role="status"></p><ul id="files" class="list"></ul></details>
     <button id="add" class="fab" aria-label="Add employee">+</button>
     <dialog id="dialog"><h2>Employee</h2>
     <form id="edit">

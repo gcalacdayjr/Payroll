@@ -18,6 +18,7 @@ const LABELS = { sss_no: 'SSS no.', philhealth_no: 'PhilHealth no.', pagibig_no:
 const profileInputs = {};
 for (const [title, fields] of Object.entries(PROFILE)) {
   const box = document.createElement('details');
+  box.className = 'section';
   box.append(Object.assign(document.createElement('summary'), { textContent: title }));
   for (const [k, type] of Object.entries(fields)) {
     const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
@@ -243,43 +244,36 @@ const statusOf = e => e.conflict ? 'Conflict' : e.error || (e.dirty ? 'Waiting t
 const el = (tag, textContent, className = '') => Object.assign(document.createElement(tag), { textContent, className });
 const canEdit = () => ['admin', 'hr', 'payroll'].includes(session()?.role);
 
+// The form is always on screen as a blank outline, and fills when an employee is chosen.
+let touched = false, adding = false, shownKey, shownRev = 0;
+function fill(e, blank) {
+  const f = form.elements;
+  editing = e?.id ?? null;
+  f.employee_no.value = e?.employee_no ?? '';
+  f.namedItem('name').value = e?.name ?? '';
+  f.pay_type.value = e?.pay_type ?? (blank ? 'monthly' : '');
+  f.rate.value = e ? e.rate_centavos / 100 : '';
+  f.active.checked = e ? !!e.active : !!blank;
+  fillProfile(e?.profile);
+}
 function renderPeople(list) {
   people = list;
   showMatches();
   const e = list.find(x => x.id === selected);
-  $('person').hidden = !e;
-  $('pick').hidden = !!e;
-  $('pick').textContent = list.length ? 'Type a name or employee number to view a record.' : 'No employees yet.';
+  if (!touched && !adding) {
+    const key = e ? JSON.stringify([e.id, e.employee_no, e.name, e.pay_type, e.rate_centavos, e.active, e.profile]) : '';
+    if (key !== shownKey) { shownKey = key; fill(e); }
+    shownRev = e?.base_rev ?? 0;
+  }
   const conflicts = list.filter(x => x.conflict).length;
-  if (!e && conflicts) $('pick').textContent += ` ${conflicts} record(s) need review: search "conflict".`;
-  if (!e) return;
-  const data = JSON.parse(e.profile || '{}');
-  const card = (title, rows) => {
-    const box = el('div', '', 'card'), dl = el('dl', '');
-    for (const [k, v] of rows) dl.append(el('dt', k), el('dd', v));
-    box.append(el('h3', title), dl);
-    return box;
-  };
-  const head = el('div', '', 'person-head');
-  head.append(el('h2', e.name), el('p', `${e.employee_no} · ${statusOf(e)}`));
-  const parts = [head];
-  if (e.conflict) {
-    const box = el('div', `The server has a different version: ${e.conflict.name}, ${peso(e.conflict.rate_centavos)}. `, 'card');
-    box.append(...keepOrTake(e, 'employees'));
-    parts.push(box);
-  }
-  if (canEdit()) {
-    const b = el('button', 'Edit record', 'primary w-full');
-    b.onclick = () => edit(e);
-    parts.push(b);
-  }
-  parts.push(card('Pay', [['Pay type', e.pay_type], ['Rate', peso(e.rate_centavos)]]));
-  for (const [title, fields] of Object.entries(PROFILE)) {
-    const rows = Object.keys(fields).filter(k => data[k])
-      .map(k => [LABELS[k] ?? k[0].toUpperCase() + k.slice(1).replaceAll('_', ' '), data[k] === true ? 'On file' : data[k]]);
-    if (rows.length) parts.push(card(title, rows));
-  }
-  $('person-info').replaceChildren(...parts);
+  $('pick').textContent = adding ? 'New employee' : e ? `${e.name} · ${statusOf(e)}`
+    : (list.length ? 'Search a name or employee number to load the details.' : 'No employees yet.') +
+      (conflicts ? ` ${conflicts} record(s) need review: search "conflict".` : '');
+  $('conflict').hidden = !e?.conflict;
+  if (e?.conflict) $('conflict').replaceChildren(
+    `The server has a different version: ${e.conflict.name}, ${peso(e.conflict.rate_centavos)}. `, ...keepOrTake(e, 'employees'));
+  $('fields').disabled = !(adding || e) || !canEdit();
+  $('actions').hidden = !(adding || touched) || !canEdit();
 }
 
 const found = () => {
@@ -299,8 +293,17 @@ function showMatches() {
   if (typed && !list.length) $('matches').append(el('li', 'No match'));
   if (list.length > 8) $('matches').append(el('li', `${list.length - 8} more. Keep typing.`));
 }
-const loadPerson = () => renderFiles(selected && canEdit() ? selected : null, $('person-files'), $('person-photo'));
+const loadPerson = () => loadFiles(canEdit() ? selected : null);
+const discard = () => !touched || confirm('Discard unsaved changes?');
+// Leaves editing and shows the stored record again.
+function reset() {
+  touched = adding = false;
+  shownKey = undefined;
+  if (reloadWaiting) location.reload();
+}
 function choose(id) {
+  if (!discard()) return;
+  reset();
   selected = id;
   $('find').value = '';
   $('find').blur();
@@ -310,37 +313,36 @@ function choose(id) {
 $('find').oninput = showMatches;
 $('find').onkeydown = ev => { if (ev.key === 'Enter' && found()[0]) choose(found()[0].id); };
 
-function edit(e) {
-  editing = e.id;
-  for (const k of ['employee_no', 'name', 'pay_type']) form[k].value = e[k];
-  form.rate.value = e.rate_centavos / 100;
-  form.active.checked = !!e.active;
-  fillProfile(e.profile);
-  $('dialog').showModal();
-  loadFiles(e.id);
-}
-
+form.oninput = () => { touched = true; $('actions').hidden = false; };
 form.onsubmit = async ev => {
   ev.preventDefault();
-  const old = editing && await get(editing);
+  const f = form.elements, old = editing && await get(editing);
   await put({
     id: (selected = editing || crypto.randomUUID()),
-    employee_no: form.employee_no.value.trim(), name: form.elements.name.value.trim(),
-    pay_type: form.pay_type.value, rate_centavos: Math.round(Number(form.rate.value) * 100),
-    active: form.active.checked ? 1 : 0, profile: readProfile(),
-    base_rev: old?.base_rev ?? 0, conflict: old?.conflict ?? null,
+    employee_no: f.employee_no.value.trim(), name: f.namedItem('name').value.trim(),
+    pay_type: f.pay_type.value, rate_centavos: Math.round(Number(f.rate.value) * 100),
+    active: f.active.checked ? 1 : 0, profile: readProfile(),
+    // Based on the version that was on screen, so a newer server change is flagged, not overwritten.
+    base_rev: old?.dirty ? old.base_rev : shownRev, conflict: old?.conflict ?? null,
     dirty: true, stamp: crypto.randomUUID()
   });
-  $('dialog').close();
+  reset();
+  await render();
+  loadPerson();
   sync();
 };
-form.onreset = () => {
-  editing = null;
-  if (reloadWaiting) setTimeout(() => location.reload());
+$('add').onclick = () => {
+  if (!discard()) return;
+  reset();
+  adding = true;
+  selected = null;
+  fill(null, true);
+  shownRev = 0;
+  renderPeople(people);
+  loadPerson();
+  form.elements.employee_no.focus();
 };
-$('add').onclick = () => { form.reset(); loadFiles(null); $('dialog').showModal(); };
-$('cancel').onclick = () => $('dialog').close();
-$('dialog').onclose = () => { form.reset(); loadPerson(); };
+$('cancel').onclick = () => { reset(); renderPeople(people); };
 const today = new Date();
 $('date').value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('date').onchange = () => render();
@@ -369,8 +371,7 @@ $('stepper').hidden = !$('custom').hidden;
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadWorker) return;
-    const typing = form.employee_no.value || form.elements.name.value || form.rate.value || readProfile() !== '{}';
-    if (typing) reloadWaiting = true; else location.reload();
+    if (touched) reloadWaiting = true; else location.reload();
   });
   const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   const check = () => { if (navigator.onLine) { reg.update().catch(() => {}); sync(); } };

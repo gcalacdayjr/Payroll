@@ -25,8 +25,10 @@ function show() {
   const s = session();
   selected = picked = null;
   $('find').value = '';
-  $('person-files').replaceChildren();
-  $('person-photo').hidden = true;
+  touched = adding = false;
+  shownKey = undefined;
+  fill(null);
+  $('files-box').hidden = true;
   $('login').hidden = !!s;
   $('app').hidden = $('avatar').hidden = !s;
   if (!s) $('title').textContent = 'Payroll';

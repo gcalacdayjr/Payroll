@@ -65,11 +65,13 @@
   .num { @apply text-right tabular-nums; }
   dialog { @apply m-auto max-h-[90dvh] w-[min(40rem,calc(100%-1rem))] rounded-3xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50; }
   dialog h2 { @apply mb-4; }
-  #edit { @apply grid grid-cols-1 gap-3 sm:grid-cols-2; }
-  #profile, .actions { @apply col-span-full; }
-  .actions { @apply flex justify-end gap-2; }
-  #profile details { @apply border-b border-line py-3; }
-  #profile details[open] { @apply flex flex-wrap gap-3; }
+  #edit { @apply mt-2; }
+  .section { @apply border-b border-line py-4; }
+  .section > :not(summary) { @apply mt-3; }
+  .section > .check { @apply mt-4; }
+  .section summary { @apply text-base font-bold; }
+  #fields input:disabled, #fields select:disabled { @apply bg-page text-ink opacity-70; }
+  .actions { @apply mt-4 flex justify-end gap-2; }
   #user { @apply mb-4 grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2; }
   #accounts, #my-days { @apply divide-y divide-line rounded-2xl border border-line bg-surface px-4 empty:hidden; }
   #accounts li, #my-days li { @apply py-2; }
