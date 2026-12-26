@@ -18,7 +18,7 @@
   --color-soft: light-dark(var(--color-blue-100), var(--color-blue-950));
 }
 @layer base {
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light; }
   [hidden] { display: none !important; }
   body { @apply bg-page font-sans text-sm text-ink; }
   h1 { @apply mr-auto text-xl font-bold; }
