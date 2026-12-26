@@ -8,6 +8,7 @@ const HOLIDAYS = Object.fromEntries([
     ['11-02', "All Souls' Day"], ['12-08', 'Immaculate Conception'], ['12-24', 'Christmas Eve'], ['12-31', 'Last Day of the Year']]
     .map(([d, n]) => [`2027-${d}`, `Special non-working day: ${n}`])
 ]);
+globalThis.HOLIDAYS = HOLIDAYS; // the Worker imports this file too
 const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3);
 const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
 // shift: { start: '08:00', end: '17:00', rest: 60 }. A time out at or before time in means the next day.

@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.20.0
+**Version:** 0.21.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -90,14 +90,15 @@ Each company admin adds web app links under Company. The Worker calls them; secr
 Setup for each script: at script.google.com create a project, paste the file, add the script property `SECRET`, deploy as Web app (Execute as Me, access Anyone), then save the link and secret in Payroll.
 
 ## Pay groups and pay runs
-A pay group has a schedule: daily, weekly, semi-monthly, monthly or custom start days. Employees join by `pay_group` in their 201 file. A pay run records each paid day in `paid_days` (one row per employee per date), so overlapping periods leave paid days out. Monthly pay type covers calendar days; daily and hourly cover days marked present. Paid attendance up to the run date is locked until the run is voided. No amounts are computed yet.
+A pay group has a schedule: daily, weekly, semi-monthly, monthly or custom start days. Employees join by `pay_group` in their 201 file. A pay run records each paid day in `paid_days` (one row per employee per date), so overlapping periods leave paid days out. Monthly pay type covers calendar days; daily and hourly cover days marked present. Paid attendance up to the run date is locked until the run is voided. Amounts are computed by `src/compute.js`; its `RATES` list (effective-dated, in code) holds SSS, PhilHealth, Pag-IBIG and BIR tables, checked 2026-12-26 against secondary sources.
+Assumptions to confirm: daily rate of monthly staff = rate x 12 / `work_days_per_year` (313); contributions use monthly basic salary and are split over the pay periods; daily staff get unworked regular holidays regardless of prior-day attendance; no loans, allowances or adjustments yet.
 
 ## Time and attendance
 Shifts and extra holidays are under Company Setup; `shift` and `rest_day` are in the 201 Employment section. Time in/out computes late, undertime, overtime (after shift end; rest day: beyond 8 hours) and night minutes (10 p.m. to 6 a.m.). No grace period. Overtime, and changes to past entries, wait in Menu > Approvals for another admin or approver (own entry only if nobody else can); pay runs stop while any are pending. 2027 holidays follow Proclamation 1427; add Eid dates and any 2026 dates by hand.
 
 ## Gaps and open questions
 - [ ] Entries made before 0.19.0 count as already approved
-- [ ] Pay amounts, paid leave, holidays and rest days for daily-paid employees
+- [ ] Verify rates on agency sites; accountant to check sample payslips; loans, allowances, 13th month
 - [ ] Files cannot be deleted from the app; real Google scripts not yet tested
 - [ ] Managers see all employees, not only their department
 - [ ] Company setup items cannot be renamed or deleted
@@ -149,3 +150,4 @@ See `CLAUDE.md`.
 - 0.18.0: Holidays, shifts, rest days and time in/out computation
 - 0.19.0: Approval of overtime and attendance corrections
 - 0.20.0: Leave types, balances, filing and approval
+- 0.21.0: Payroll computation with contributions, withholding tax and premiums

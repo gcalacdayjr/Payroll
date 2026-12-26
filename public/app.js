@@ -9,6 +9,7 @@ const PROFILE = {
     mobile: 'tel', email: 'email', address: 'text' },
   'Employment': { date_hired: 'date', position: 'text', department: 'text',
     cost_center: 'text', pay_group: 'text', shift: 'text',
+    work_days_per_year: ['313', '261', '365'], minimum_wage_earner: 'checkbox',
     rest_day: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
     employment_status: ['probationary', 'regular', 'project', 'fixed-term', 'separated'], date_separated: 'date' },
   'Bank': { bank_name: 'text', account_name: 'text', account_no: 'text' },

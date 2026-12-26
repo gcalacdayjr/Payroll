@@ -147,3 +147,16 @@ test('leave is limited by balance and marks attendance when approved', async () 
   assert.equal((await post('leave', { decide: id, approve: true }, other.token)).status, 200);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM attendance WHERE employee_id = 'l' AND status = 'leave'").get().n, 2);
 });
+test('computes contributions, tax and premiums', async () => {
+  const { contributions, withholding, payslip } = await import('../src/compute.js');
+  assert.deepEqual(contributions(2500000).sss, [125000, 253000]);
+  assert.deepEqual(contributions(2500000).philhealth, [62500, 62500]);
+  assert.deepEqual(contributions(2500000).pagibig, [20000, 20000]);
+  assert.equal(withholding(2000000, 'semi'), 160410);
+  assert.equal(withholding(1000000, 'semi'), 0);
+  const slip = payslip({ employee: { pay_type: 'daily', rate_centavos: 80000 }, profile: {}, days: ['2027-04-09', '2027-04-12'],
+    records: new Map([['2027-04-12', { status: 'present', ot_minutes: 60, late_minutes: 0 }]]), paidLeave: new Set(),
+    holiday: d => d === '2027-04-09' ? 'regular' : '', freq: 'semi', share: 2 / 15 });
+  assert.equal(slip.basic, 160000);
+  assert.equal(slip.overtime, 12500);
+});

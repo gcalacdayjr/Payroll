@@ -1,26 +1,34 @@
 import { log } from './company.js';
+import '../public/time.js';
+import { payslip, frequency } from './compute.js';
 
 const day = /^\d{4}-\d\d-\d\d$/;
 const next = d => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
 const dates = (from, to) => { const out = []; for (let d = from; d <= to && out.length < 62; d = next(d)) out.push(d); return out; };
 
-// Days still unpaid for each active employee in the group. Monthly pay covers calendar days;
-// daily and hourly pay covers days marked present.
+// Unpaid days and the computed payslip for each active employee in the group. Monthly pay covers calendar days;
+// daily and hourly pay covers days present, approved paid leave and unworked regular holidays.
 async function unpaid(db, company, group, from, to) {
-  const all = async q => (await db.prepare(q).bind(...[company, from, to].slice(0, q.split('?').length - 1)).all()).results;
-  const [employees, present, paid] = [
-    await all('SELECT id, employee_no, name, pay_type, profile FROM employees WHERE company_id = ? AND active = 1'),
-    await all("SELECT employee_id, work_date FROM attendance WHERE company_id = ? AND work_date BETWEEN ? AND ? AND status = 'present' AND review != 'pending'"),
-    await all('SELECT employee_id, work_date FROM paid_days WHERE company_id = ? AND work_date BETWEEN ? AND ?')
-  ];
-  const key = x => `${x.employee_id} ${x.work_date}`, done = new Set(paid.map(key)), worked = new Set(present.map(key));
+  const rows = async (q, ...args) => (await db.prepare(q).bind(company, ...args).all()).results;
+  const employees = await rows('SELECT * FROM employees WHERE company_id = ? AND active = 1');
+  const attendance = await rows('SELECT * FROM attendance WHERE company_id = ? AND work_date BETWEEN ? AND ?', from, to);
+  const paid = await rows('SELECT employee_id, work_date FROM paid_days WHERE company_id = ? AND work_date BETWEEN ? AND ?', from, to);
+  const leave = await rows("SELECT employee_id, from_date, to_date FROM leave_requests WHERE company_id = ? AND status = 'approved' AND paid = 1 AND from_date <= ? AND to_date >= ?", to, from);
+  const setup = await rows("SELECT type, name, details FROM org_items WHERE company_id = ? AND type IN ('pay_group','holiday')");
+  const custom = new Map(setup.filter(o => o.type === 'holiday').map(o => [o.name, o.details]));
+  const holiday = d => { const text = custom.get(d) ?? globalThis.HOLIDAYS[d] ?? ''; return text.startsWith('Regular') ? 'regular' : text ? 'special' : ''; };
+  const freq = frequency(setup.find(o => o.type === 'pay_group' && o.name === group)?.details ?? '1,16');
+  const key = x => `${x.employee_id} ${x.work_date}`, done = new Set(paid.map(key)), period = dates(from, to);
   return employees.map(e => ({ ...e, profile: JSON.parse(e.profile || '{}') }))
     .filter(e => e.profile.pay_group === group).map(e => {
       const { date_hired: start, date_separated: end } = e.profile;
-      const due = dates(from, to).filter(d => (!start || d >= start) && (!end || d <= end) &&
-        (e.pay_type === 'monthly' || worked.has(`${e.id} ${d}`)));
+      const records = new Map(attendance.filter(a => a.employee_id === e.id && a.review !== 'pending').map(a => [a.work_date, a]));
+      const paidLeave = new Set(period.filter(d => leave.some(l => l.employee_id === e.id && d >= l.from_date && d <= l.to_date)));
+      const due = period.filter(d => (!start || d >= start) && (!end || d <= end) && (e.pay_type === 'monthly' ||
+        records.get(d)?.status === 'present' || (records.get(d)?.status === 'leave' && paidLeave.has(d)) || holiday(d) === 'regular'));
       const days = due.filter(d => !done.has(`${e.id} ${d}`));
-      return { id: e.id, employee_no: e.employee_no, name: e.name, days, already: due.length - days.length };
+      const slip = days.length ? payslip({ employee: e, profile: e.profile, days, records, paidLeave, holiday, freq, share: days.length / period.length }) : null;
+      return { id: e.id, employee_no: e.employee_no, name: e.name, days, already: due.length - days.length, slip };
     });
 }
 
@@ -36,6 +44,7 @@ export async function payrunRoutes(req, db, me, json) {
     const run = await db.prepare('SELECT * FROM pay_runs WHERE id = ? AND company_id = ? AND voided = 0').bind(b.void, company).first();
     if (!run) return json({ error: 'Pay run not found' }, 404);
     await db.batch([db.prepare('DELETE FROM paid_days WHERE run_id = ?').bind(run.id),
+      db.prepare('DELETE FROM payslips WHERE run_id = ?').bind(run.id),
       db.prepare('UPDATE pay_runs SET voided = 1 WHERE id = ?').bind(run.id)]);
     await log(db, me, 'void pay run', run.id, `${run.pay_group} ${run.from_date} to ${run.to_date}`);
     return json({ ok: true });
@@ -48,6 +57,8 @@ export async function payrunRoutes(req, db, me, json) {
       .bind(company, b.from, b.to, b.group).first())
     return json({ error: 'Approve or reject the pending attendance for this period first' }, 409);
   if (b.preview) return json(rows.map(({ days, ...r }) => ({ ...r, days: days.length })));
+  const slips = rows.filter(r => r.days.length).map(r => [r.id, JSON.stringify({ name: r.name, employee_no: r.employee_no,
+    group: b.group, from: b.from, to: b.to, days: r.days.length, ...r.slip })]);
   const pairs = rows.flatMap(r => r.days.map(d => [r.id, d]));
   if (!pairs.length) return json({ error: 'No unpaid days in this period' }, 400);
   const id = crypto.randomUUID();
@@ -57,7 +68,9 @@ export async function payrunRoutes(req, db, me, json) {
       db.prepare('INSERT INTO pay_runs (id, company_id, pay_group, from_date, to_date, at, username) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .bind(id, company, b.group, b.from, b.to, new Date().toISOString(), me.username),
       db.prepare(`INSERT INTO paid_days (company_id, employee_id, work_date, run_id)
-        SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]'), ? FROM json_each(?)`).bind(company, id, JSON.stringify(pairs))
+        SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]'), ? FROM json_each(?)`).bind(company, id, JSON.stringify(pairs)),
+      db.prepare(`INSERT INTO payslips (run_id, company_id, employee_id, data)
+        SELECT ?, ?, json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)`).bind(id, company, JSON.stringify(slips))
     ]);
   } catch { return json({ error: 'Some days were just paid by someone else. Preview again' }, 409); }
   await log(db, me, 'pay run', id, `${b.group} ${b.from} to ${b.to}: ${pairs.length} days`);
