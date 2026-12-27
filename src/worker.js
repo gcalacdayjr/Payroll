@@ -4,6 +4,7 @@ import { payrunRoutes } from './payrun.js';
 import { markReview, approvalRoutes } from './review.js';
 import { leaveRoutes } from './leave.js';
 import { payslipRoutes } from './payslips.js';
+import { itemRoutes } from './items.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -44,6 +45,7 @@ export default {
     if (name === 'approvals') return approvalRoutes(req, env.DB, user, json);
     if (name === 'leave') return leaveRoutes(req, env.DB, user, json);
     if (name === 'payslips') return payslipRoutes(req, env.DB, user, json);
+    if (name === 'items') return itemRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];

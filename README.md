@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.22.0
+**Version:** 0.23.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -152,3 +152,4 @@ See `CLAUDE.md`.
 - 0.20.0: Leave types, balances, filing and approval
 - 0.21.0: Payroll computation with contributions, withholding tax and premiums
 - 0.22.0: Payslips: view in the app and email
+- 0.23.0: Loans, allowances and deductions

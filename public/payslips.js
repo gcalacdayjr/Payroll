@@ -1,11 +1,11 @@
 let slipRun = null;
 const LINES = [['basic', 'Basic'], ['overtime', 'Overtime'], ['premium', 'Holiday and rest day'], ['night', 'Night differential'],
-  ['absences', 'Less absences'], ['lateness', 'Less late and undertime'], ['gross', 'Gross pay']];
+  ['absences', 'Less absences'], ['lateness', 'Less late and undertime'], ['allowances', 'Allowances'], ['gross', 'Gross pay']];
 function slipCard(s) {
   const box = el('details', '', 'section');
   box.append(el('summary', `${slipRun ? s.name : `${s.from} to ${s.to}`} · net ${peso(s.net)}`));
-  const rows = [...LINES.map(([k, label]) => [label, s[k]]), ['SSS', s.deductions.sss], ['PhilHealth', s.deductions.philhealth],
-    ['Pag-IBIG', s.deductions.pagibig], ['Withholding tax', s.deductions.tax], ['Net pay', s.net]];
+  const rows = [...LINES.map(([k, label]) => [label, s[k] ?? 0]), ['SSS', s.deductions.sss], ['PhilHealth', s.deductions.philhealth],
+    ['Pag-IBIG', s.deductions.pagibig], ['Withholding tax', s.deductions.tax], ...(s.loans ?? []).map(l => [l.name, l.amount]), ['Net pay', s.net]];
   for (const [label, value] of rows) {
     const row = el('div', '', 'info');
     row.append(el('span', label), el('b', peso(value)));

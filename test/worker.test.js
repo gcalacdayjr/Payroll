@@ -173,3 +173,10 @@ test('a finalized run gives each employee only their own payslip', async () => {
   assert.equal(slips[0].gross, 1250000);
   assert.ok(slips[0].net < slips[0].gross);
 });
+test('loans are deducted, tracked and never exceed the balance', async () => {
+  await post('items', { employee_id: 'q', kind: 'loan', name: 'Advance', amount: 1000, principal: 1500 }, admin);
+  const run = async (from, to) => (await post('payruns', { group: 'B', from, to }, admin)).status;
+  assert.equal(await run('2026-03-01', '2026-03-15'), 200);
+  assert.equal(await run('2026-03-16', '2026-03-31'), 200);
+  assert.deepEqual(sql.prepare('SELECT amount FROM loan_payments ORDER BY amount DESC').all().map(r => r.amount), [100000, 50000]);
+});

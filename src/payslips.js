@@ -4,9 +4,10 @@ import { log } from './company.js';
 const peso = c => 'PHP ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const slipText = s => [`Payslip for ${s.name} (${s.employee_no})`, `Period: ${s.from} to ${s.to}, ${s.days} day(s)`, '',
   `Basic: ${peso(s.basic)}`, `Overtime: ${peso(s.overtime)}`, `Holiday and rest day premium: ${peso(s.premium)}`, `Night differential: ${peso(s.night)}`,
-  `Less absences: ${peso(s.absences)}`, `Less late and undertime: ${peso(s.lateness)}`, `Gross pay: ${peso(s.gross)}`, '',
+  `Less absences: ${peso(s.absences)}`, `Less late and undertime: ${peso(s.lateness)}`, `Allowances: ${peso(s.allowances ?? 0)}`, `Gross pay: ${peso(s.gross)}`, '',
   `SSS: ${peso(s.deductions.sss)}`, `PhilHealth: ${peso(s.deductions.philhealth)}`, `Pag-IBIG: ${peso(s.deductions.pagibig)}`,
-  `Withholding tax: ${peso(s.deductions.tax)}`, '', `Net pay: ${peso(s.net)}`].join('\n');
+  `Withholding tax: ${peso(s.deductions.tax)}`,
+  ...(s.loans ?? []).map(l => `${l.name}: ${peso(l.amount)}`), '', `Net pay: ${peso(s.net)}`].join('\n');
 
 // Employees see and receive only their own. Admin and payroll see a whole run and can email it.
 export async function payslipRoutes(req, db, me, json) {

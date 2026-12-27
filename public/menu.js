@@ -23,6 +23,7 @@ const TILES = [
   ['Manage', 'Manage Users', 'shield', 'bg-green-100 text-green-700', ['admin', 'hr'], () => open_('users')],
   ['Manage', 'Leave', 'calendar', 'bg-green-100 text-green-700', ['admin', 'hr', 'approver', 'manager', 'employee'], () => open_('leave')],
   ['Manage', 'Payslips', 'card', 'bg-blue-100 text-blue-700', ['admin', 'payroll', 'employee'], () => { slipRun = null; open_('payslips'); }],
+  ['Manage', 'Loans and Allowances', 'card', 'bg-orange-100 text-orange-700', ['admin', 'hr', 'payroll'], () => open_('items')],
   ['Manage', 'Upload Now', 'upload', 'bg-amber-100 text-amber-700', STAFF, () => { history.back(); sync(); }],
   ['Manage', 'My Record', 'card', 'bg-blue-100 text-blue-700', ['employee'], () => open_('me')],
   ['Manage', 'Change Password', 'lock', 'bg-indigo-100 text-indigo-700', [...STAFF, 'employee'], () => {

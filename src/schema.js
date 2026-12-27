@@ -88,6 +88,11 @@ export const MIGRATIONS = [
   [
     `CREATE TABLE payslips (run_id TEXT NOT NULL, company_id TEXT NOT NULL, employee_id TEXT NOT NULL, data TEXT NOT NULL,
       PRIMARY KEY (run_id, employee_id))`
+  ],
+  [
+    `CREATE TABLE pay_items (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, employee_id TEXT NOT NULL, kind TEXT NOT NULL,
+      name TEXT NOT NULL, amount INTEGER NOT NULL, principal INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)`,
+    `CREATE TABLE loan_payments (run_id TEXT NOT NULL, item_id TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (run_id, item_id))`
   ]
 ];
 

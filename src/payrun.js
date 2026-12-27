@@ -1,6 +1,7 @@
 import { log } from './company.js';
 import '../public/time.js';
-import { payslip, frequency } from './compute.js';
+import { payslip, frequency, withholding } from './compute.js';
+import { applyItems } from './items.js';
 
 const day = /^\d{4}-\d\d-\d\d$/;
 const next = d => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
@@ -15,6 +16,8 @@ async function unpaid(db, company, group, from, to) {
   const paid = await rows('SELECT employee_id, work_date FROM paid_days WHERE company_id = ? AND work_date BETWEEN ? AND ?', from, to);
   const leave = await rows("SELECT employee_id, from_date, to_date FROM leave_requests WHERE company_id = ? AND status = 'approved' AND paid = 1 AND from_date <= ? AND to_date >= ?", to, from);
   const setup = await rows("SELECT type, name, details FROM org_items WHERE company_id = ? AND type IN ('pay_group','holiday')");
+  const items = await rows(`SELECT i.*, i.principal - COALESCE((SELECT SUM(amount) FROM loan_payments WHERE item_id = i.id), 0) AS balance
+    FROM pay_items i WHERE i.company_id = ? AND i.active = 1`);
   const custom = new Map(setup.filter(o => o.type === 'holiday').map(o => [o.name, o.details]));
   const holiday = d => { const text = custom.get(d) ?? globalThis.HOLIDAYS[d] ?? ''; return text.startsWith('Regular') ? 'regular' : text ? 'special' : ''; };
   const freq = frequency(setup.find(o => o.type === 'pay_group' && o.name === group)?.details ?? '1,16');
@@ -28,6 +31,8 @@ async function unpaid(db, company, group, from, to) {
         records.get(d)?.status === 'present' || (records.get(d)?.status === 'leave' && paidLeave.has(d)) || holiday(d) === 'regular'));
       const days = due.filter(d => !done.has(`${e.id} ${d}`));
       const slip = days.length ? payslip({ employee: e, profile: e.profile, days, records, paidLeave, holiday, freq, share: days.length / period.length }) : null;
+      applyItems(slip, items.filter(i => i.employee_id === e.id), days.length / period.length,
+        taxable => e.profile.minimum_wage_earner ? 0 : withholding(taxable, freq));
       return { id: e.id, employee_no: e.employee_no, name: e.name, days, already: due.length - days.length, slip };
     });
 }
@@ -45,6 +50,7 @@ export async function payrunRoutes(req, db, me, json) {
     if (!run) return json({ error: 'Pay run not found' }, 404);
     await db.batch([db.prepare('DELETE FROM paid_days WHERE run_id = ?').bind(run.id),
       db.prepare('DELETE FROM payslips WHERE run_id = ?').bind(run.id),
+      db.prepare('DELETE FROM loan_payments WHERE run_id = ?').bind(run.id),
       db.prepare('UPDATE pay_runs SET voided = 1 WHERE id = ?').bind(run.id)]);
     await log(db, me, 'void pay run', run.id, `${run.pay_group} ${run.from_date} to ${run.to_date}`);
     return json({ ok: true });
@@ -70,7 +76,10 @@ export async function payrunRoutes(req, db, me, json) {
       db.prepare(`INSERT INTO paid_days (company_id, employee_id, work_date, run_id)
         SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]'), ? FROM json_each(?)`).bind(company, id, JSON.stringify(pairs)),
       db.prepare(`INSERT INTO payslips (run_id, company_id, employee_id, data)
-        SELECT ?, ?, json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)`).bind(id, company, JSON.stringify(slips))
+        SELECT ?, ?, json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)`).bind(id, company, JSON.stringify(slips)),
+      db.prepare(`INSERT INTO loan_payments (run_id, item_id, amount)
+        SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)`)
+        .bind(id, JSON.stringify(rows.flatMap(r => (r.slip?.loans ?? []).filter(l => l.kind === 'loan').map(l => [l.id, l.amount]))))
     ]);
   } catch { return json({ error: 'Some days were just paid by someone else. Preview again' }, 409); }
   await log(db, me, 'pay run', id, `${b.group} ${b.from} to ${b.to}: ${pairs.length} days`);
