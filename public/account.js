@@ -182,9 +182,8 @@ async function loadLists() {
   try {
     const org = await call('org');
     localStorage.setItem('org', JSON.stringify(org));
-    for (const type of ['department', 'cost_center', 'pay_group', 'shift'])
-      $('list-' + type).replaceChildren(...org.filter(o => o.type === type).map(o => new Option(o.name)));
-  } catch { /* offline: the fields still accept typing */ }
+    fillLists();
+  } catch { /* offline: the lists saved on this device are used */ }
 }
 async function loadCompany() {
   const canSeeLog = ['admin', 'payroll'].includes(session().role);

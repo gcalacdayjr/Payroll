@@ -26,13 +26,12 @@ for (const [title, fields] of Object.entries(PROFILE)) {
   box.dataset.tab = ['Personal', 'Government numbers', 'Emergency contact'].includes(title) ? 'personal' : 'employment';
   box.append(Object.assign(document.createElement('summary'), { textContent: title }));
   for (const [k, type] of Object.entries(fields)) {
-    const el = document.createElement(Array.isArray(type) ? 'select' : 'input');
+    // Company setup lists are dropdowns, not type-in boxes, so the saved name always matches.
+    const listed = ['department', 'cost_center', 'pay_group', 'shift'].includes(k);
+    const el = document.createElement(Array.isArray(type) || listed ? 'select' : 'input');
     if (Array.isArray(type)) el.append(new Option('not set', ''), ...type.map(v => new Option(v)));
-    else el.type = type;
-    if (['department', 'cost_center', 'pay_group', 'shift'].includes(k)) {
-      el.setAttribute('list', 'list-' + k);
-      box.append(Object.assign(document.createElement('datalist'), { id: 'list-' + k }));
-    }
+    else if (!listed) el.type = type;
+    el.dataset.list = listed ? k : '';
     const label = document.createElement('label');
     const text = LABELS[k] ?? k[0].toUpperCase() + k.slice(1).replaceAll('_', ' ');
     if (type === 'checkbox') { label.className = 'check'; label.append(el, text); }
@@ -43,12 +42,25 @@ for (const [title, fields] of Object.entries(PROFILE)) {
   }
   $('profile').append(box);
 }
+fillLists();
 const readProfile = () => JSON.stringify(Object.fromEntries(Object.entries(profileInputs)
   .map(([k, el]) => [k, el.type === 'checkbox' ? el.checked : el.value.trim()]).filter(([, v]) => v)));
+// Keeps a stored value selectable even if it is no longer in Company Setup.
+function choice(el, value) {
+  if (el.tagName === 'SELECT' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value));
+  el.value = value;
+}
+function fillLists() {
+  for (const el of Object.values(profileInputs).filter(x => x.dataset.list)) {
+    const value = el.value;
+    el.replaceChildren(new Option('not set', ''), ...orgList().filter(o => o.type === el.dataset.list).map(o => new Option(o.name)));
+    choice(el, value);
+  }
+}
 function fillProfile(json) {
   const data = JSON.parse(json || '{}');
   for (const [k, el] of Object.entries(profileInputs))
-    if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
+    if (el.type === 'checkbox') el.checked = !!data[k]; else choice(el, data[k] ?? '');
 }
 
 const open = () => new Promise((ok, no) => {

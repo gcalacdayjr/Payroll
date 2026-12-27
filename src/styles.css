@@ -273,3 +273,9 @@ body:has(.toast) .fab { bottom: calc(10rem + env(safe-area-inset-bottom)); }
 @layer components {
   #period-table td:nth-child(n+3):not(:last-child), #days td:nth-child(n+3):not(:last-child) { grid-column: span 2; }
 }
+
+/* Space below the last item so the bottom bar and + button never cover it. */
+@layer components {
+  main { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: 6rem; }
+}

@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.28.0
+**Version:** 0.28.1
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -156,3 +156,4 @@ See `CLAUDE.md`.
 - 0.26.0: Contribution, bank and annual summary CSV exports
 - 0.27.0: Form 2316: annual worksheet, signed PDF upload and employee download
 - 0.28.0: Delete setup items and files, manager department limit, year-end tax, final pay worksheet, backup
+- 0.28.1: Bottom bar no longer covers content; Pay group, department, cost center and shift are dropdowns
