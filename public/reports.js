@@ -1,0 +1,23 @@
+const REPORTS = {
+  contributions: { key: 'month', columns: ['employee_no', 'name', 'sss_no', 'sss', 'sss_employer', 'philhealth_no', 'philhealth', 'philhealth_employer',
+    'pagibig_no', 'pagibig', 'pagibig_employer', 'tin', 'taxable', 'tax'] },
+  bank: { key: 'run', columns: ['bank_name', 'account_no', 'account_name', 'employee_no', 'name', 'net'] },
+  annual: { key: 'year', columns: ['employee_no', 'name', 'tin', 'basic', 'gross', 'thirteenth', 'sss', 'philhealth', 'pagibig', 'taxable', 'tax'] }
+};
+const MONEY = ['sss', 'sss_employer', 'philhealth', 'philhealth_employer', 'pagibig', 'pagibig_employer', 'taxable', 'tax', 'net', 'basic', 'gross', 'thirteenth'];
+async function loadReports() {
+  $('r-month').value ||= localToday().slice(0, 7);
+  $('r-year').value ||= localToday().slice(0, 4);
+  try {
+    const runs = (await call('payruns')).filter(r => !r.voided && r.approved_by);
+    $('r-run').replaceChildren(...runs.map(r => new Option(`${r.pay_group}: ${r.from_date} to ${r.to_date}`, r.id)));
+  } catch { /* offline: the download buttons explain */ }
+}
+for (const [name, { key, columns }] of Object.entries(REPORTS)) $('r-' + name).onclick = async () => {
+  const button = $('r-' + name), value = $('r-' + key).value;
+  try {
+    const rows = await call(`reports?${key}=${encodeURIComponent(value)}`);
+    if (!rows.length) throw new Error('Nothing approved for that choice');
+    downloadCsv(`${name}-${value}.csv`, [columns, ...rows.map(r => columns.map(c => MONEY.includes(c) ? pesos(r[c]) : r[c]))]);
+  } catch (err) { blockError(button, err.message); }
+};

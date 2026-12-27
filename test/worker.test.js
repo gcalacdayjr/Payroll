@@ -190,3 +190,10 @@ test('13th month is basic earned over 12 and cannot be created twice', async () 
   assert.equal((await post('thirteenth', { year: 2026 }, admin)).status, 200);
   assert.equal((await post('thirteenth', { year: 2026 }, admin)).status, 400);
 });
+test('reports total approved pay only', async () => {
+  const get = q => worker.fetch(new Request('https://x/api/reports?' + q, { headers: { Authorization: 'Bearer ' + admin } }), env);
+  const rows = await (await get('month=2026-02')).json();
+  assert.equal(rows.find(r => r.name === 'Slip Person').gross, 1250000);
+  assert.equal((await (await get('month=2026-03')).json()).length, 0); // still drafts
+  assert.equal((await get('month=x')).status, 400);
+});

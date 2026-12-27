@@ -6,6 +6,7 @@ import { leaveRoutes } from './leave.js';
 import { payslipRoutes } from './payslips.js';
 import { itemRoutes } from './items.js';
 import { thirteenthRoutes } from './thirteenth.js';
+import { reportRoutes } from './reports.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -48,6 +49,7 @@ export default {
     if (name === 'payslips') return payslipRoutes(req, env.DB, user, json);
     if (name === 'items') return itemRoutes(req, env.DB, user, json);
     if (name === 'thirteenth') return thirteenthRoutes(req, env.DB, user, json);
+    if (name === 'reports') return reportRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
