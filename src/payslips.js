@@ -16,13 +16,13 @@ export async function payslipRoutes(req, db, me, json) {
     const run = new URL(req.url).searchParams.get('run');
     const filter = staff && run ? ['p.run_id = ?', run] : ['p.employee_id = ?', me.employee_id ?? ''];
     const { results } = await db.prepare(`SELECT p.run_id, p.employee_id, p.data FROM payslips p JOIN pay_runs r ON r.id = p.run_id
-      WHERE p.company_id = ? AND r.voided = 0 AND ${filter[0]} ORDER BY r.to_date DESC LIMIT 200`).bind(company, filter[1]).all();
+      WHERE p.company_id = ? AND r.voided = 0 AND (r.approved_by != '' OR ${staff && run ? 1 : 0}) AND ${filter[0]} ORDER BY r.to_date DESC LIMIT 200`).bind(company, filter[1]).all();
     return json(results.map(r => ({ run_id: r.run_id, employee_id: r.employee_id, ...JSON.parse(r.data) })));
   }
   if (!['admin', 'payroll'].includes(me.role)) return json({ error: 'Not allowed' }, 403);
   const b = await req.json().catch(() => null);
   const row = await db.prepare(`SELECT p.data, e.profile FROM payslips p JOIN employees e ON e.id = p.employee_id
-    JOIN pay_runs r ON r.id = p.run_id WHERE p.company_id = ? AND p.run_id = ? AND p.employee_id = ? AND r.voided = 0`)
+    JOIN pay_runs r ON r.id = p.run_id WHERE p.company_id = ? AND p.run_id = ? AND p.employee_id = ? AND r.voided = 0 AND r.approved_by != ''`)
     .bind(company, b?.run ?? '', b?.employee ?? '').first();
   if (!row) return json({ error: 'Payslip not found' }, 404);
   const to = JSON.parse(row.profile || '{}').email;

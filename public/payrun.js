@@ -19,11 +19,18 @@ async function loadRuns() {
     const mayPay = session().role !== 'approver';
     $('run-form').hidden = !mayPay;
     $('runs').replaceChildren(...(await call('payruns')).map(r => {
-      const li = item(`${r.pay_group}: ${r.from_date} to ${r.to_date} · ${r.voided ? 'VOIDED' : `${r.employees} employee(s), ${r.days} day(s)`} · ${r.username} `);
+      const li = item(`${r.pay_group}: ${r.from_date} to ${r.to_date} · ${r.voided ? 'VOIDED' : `${r.employees} employee(s), ${r.days} day(s), ${r.approved_by ? 'approved' : 'DRAFT'}`} · ${r.username} `);
       if (!r.voided) {
         const view = el('button', 'Payslips');
         view.onclick = () => { slipRun = r.id; open_('payslips'); };
         li.append(view);
+      }
+      if (!r.voided && !r.approved_by && ['admin', 'approver'].includes(session().role)) {
+        const ok = el('button', 'Approve');
+        ok.onclick = async () => {
+          try { await call('payruns', { approve: r.id }); toast('Pay run approved'); loadRuns(); } catch (err) { blockError(ok, err.message); }
+        };
+        li.append(ok);
       }
       if (mayPay && !r.voided) {
         const b = el('button', 'Void');
@@ -54,7 +61,7 @@ $('run-form').onsubmit = async ev => {
   } catch (err) { formError($('run-form'), err.message); }
 };
 $('run-pay').onclick = async () => {
-  if (!confirm('Mark these days as paid?')) return;
+  if (!confirm('Create this draft pay run? Its days are reserved until you void it.')) return;
   $('run-pay').disabled = true;
   try { const r = await call('payruns', current()); await loadRuns(); toast(`${r.days} day(s) marked as paid`); }
   catch (err) { blockError($('run-pay'), err.message); }

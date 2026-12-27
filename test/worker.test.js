@@ -165,6 +165,9 @@ test('a finalized run gives each employee only their own payslip', async () => {
     profile: JSON.stringify({ pay_group: 'B' }), base_rev: 0 });
   await post('org', { type: 'pay_group', name: 'B', scheme: '1,16' }, admin);
   assert.equal((await post('payruns', { group: 'B', from: '2026-02-01', to: '2026-02-15' }, admin)).status, 200);
+  const runId = sql.prepare("SELECT id FROM pay_runs WHERE pay_group = 'B'").get().id;
+  const approver = await (await post('login', { username: 'boss2', proof })).json();
+  assert.equal((await post('payruns', { approve: runId }, approver.token)).status, 200);
   await post('users', { username: 'slipper', proof, role: 'employee', employee_id: 'q', active: true }, admin);
   const { token } = await (await post('login', { username: 'slipper', proof })).json();
   const res = await worker.fetch(new Request('https://x/api/payslips', { headers: { Authorization: 'Bearer ' + token } }), env);

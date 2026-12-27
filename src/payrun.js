@@ -40,11 +40,21 @@ async function unpaid(db, company, group, from, to) {
 export async function payrunRoutes(req, db, me, json) {
   if (!['admin', 'payroll', 'approver'].includes(me.role)) return json({ error: 'Not allowed' }, 403);
   const company = me.company_id;
-  if (req.method === 'GET') return json((await db.prepare(`SELECT r.id, r.pay_group, r.from_date, r.to_date, r.at, r.username, r.voided,
+  if (req.method === 'GET') return json((await db.prepare(`SELECT r.id, r.pay_group, r.from_date, r.to_date, r.at, r.username, r.voided, r.approved_by,
     COUNT(p.work_date) AS days, COUNT(DISTINCT p.employee_id) AS employees FROM pay_runs r LEFT JOIN paid_days p ON p.run_id = r.id
     WHERE r.company_id = ? GROUP BY r.id ORDER BY r.at DESC LIMIT 30`).bind(company).all()).results);
-  if (me.role === 'approver') return json({ error: 'Not allowed' }, 403);
   const b = await req.json().catch(() => null);
+  if (b?.approve) {
+    const run = await db.prepare("SELECT * FROM pay_runs WHERE id = ? AND company_id = ? AND voided = 0 AND approved_by = ''").bind(b.approve, company).first();
+    if (!run || me.role === 'payroll') return json({ error: 'Only an admin or approver can approve a draft run' }, 403);
+    if (run.username === me.username && await db.prepare(
+      "SELECT 1 AS x FROM users WHERE company_id = ? AND active = 1 AND role IN ('admin','approver') AND username != ?").bind(company, me.username).first())
+      return json({ error: 'Another admin or approver must approve your own run' }, 403);
+    await db.prepare('UPDATE pay_runs SET approved_by = ? WHERE id = ?').bind(me.username, run.id).run();
+    await log(db, me, 'approve pay run', run.id, `${run.pay_group} ${run.from_date} to ${run.to_date}`);
+    return json({ ok: true });
+  }
+  if (me.role === 'approver') return json({ error: 'Not allowed' }, 403);
   if (b?.void) {
     const run = await db.prepare('SELECT * FROM pay_runs WHERE id = ? AND company_id = ? AND voided = 0').bind(b.void, company).first();
     if (!run) return json({ error: 'Pay run not found' }, 404);

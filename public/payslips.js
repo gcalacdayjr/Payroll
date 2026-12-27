@@ -27,6 +27,27 @@ async function loadSlips() {
   try {
     const slips = await call('payslips' + (slipRun ? '?run=' + encodeURIComponent(slipRun) : ''));
     $('slips').replaceChildren(...slips.map(slipCard));
+    if (slipRun && slips.length) {
+      const b = el('button', 'Download register (CSV)', 'primary w-full');
+      b.onclick = () => registerCsv(slips);
+      $('slips').prepend(b);
+    }
     if (!slips.length) $('slips').replaceChildren(el('p', 'No payslips yet.', 'empty'));
   } catch { $('slips').replaceChildren(el('p', 'Connect to the internet to view payslips.', 'empty')); }
+}
+
+// CSV text safe to open in a spreadsheet: a leading = + - @ is not run as a formula.
+function downloadCsv(name, rows) {
+  const cell = v => { const s = String(v ?? ''); return `"${(typeof v === 'string' && /^[=+\-@]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; };
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const pesos = c => (c ?? 0) / 100;
+function registerCsv(slips) {
+  downloadCsv(`register-${slips[0].from}-${slips[0].to}.csv`, [['Employee no.', 'Name', 'Days', 'Basic', 'Overtime', 'Premium', 'Night', 'Absences', 'Late/undertime',
+    'Allowances', 'Gross', 'SSS', 'PhilHealth', 'Pag-IBIG', 'Tax', 'Loans and deductions', 'Net'],
+    ...slips.map(s => [s.employee_no, s.name, s.days, ...['basic', 'overtime', 'premium', 'night', 'absences', 'lateness', 'allowances', 'gross'].map(k => pesos(s[k])),
+      ...['sss', 'philhealth', 'pagibig', 'tax'].map(k => pesos(s.deductions[k])), pesos((s.loans ?? []).reduce((n, l) => n + l.amount, 0)), pesos(s.net)])]);
 }
