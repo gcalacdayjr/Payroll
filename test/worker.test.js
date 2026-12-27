@@ -183,3 +183,10 @@ test('loans are deducted, tracked and never exceed the balance', async () => {
   assert.equal(await run('2026-03-16', '2026-03-31'), 200);
   assert.deepEqual(sql.prepare('SELECT amount FROM loan_payments ORDER BY amount DESC').all().map(r => r.amount), [100000, 50000]);
 });
+test('13th month is basic earned over 12 and cannot be created twice', async () => {
+  const res = await worker.fetch(new Request('https://x/api/thirteenth?year=2026', { headers: { Authorization: 'Bearer ' + admin } }), env);
+  const q = (await res.json()).find(r => r.id === 'q');
+  assert.equal(q.amount, Math.round(q.basic / 12));
+  assert.equal((await post('thirteenth', { year: 2026 }, admin)).status, 200);
+  assert.equal((await post('thirteenth', { year: 2026 }, admin)).status, 400);
+});

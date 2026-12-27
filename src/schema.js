@@ -97,6 +97,10 @@ export const MIGRATIONS = [
   [
     `ALTER TABLE pay_runs ADD COLUMN approved_by TEXT NOT NULL DEFAULT ''`,
     `UPDATE pay_runs SET approved_by = username`
+  ],
+  [
+    `CREATE TABLE thirteenth (company_id TEXT NOT NULL, employee_id TEXT NOT NULL, year TEXT NOT NULL, run_id TEXT NOT NULL,
+      PRIMARY KEY (company_id, employee_id, year))`
   ]
 ];
 

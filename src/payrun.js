@@ -61,6 +61,7 @@ export async function payrunRoutes(req, db, me, json) {
     await db.batch([db.prepare('DELETE FROM paid_days WHERE run_id = ?').bind(run.id),
       db.prepare('DELETE FROM payslips WHERE run_id = ?').bind(run.id),
       db.prepare('DELETE FROM loan_payments WHERE run_id = ?').bind(run.id),
+      db.prepare('DELETE FROM thirteenth WHERE run_id = ?').bind(run.id),
       db.prepare('UPDATE pay_runs SET voided = 1 WHERE id = ?').bind(run.id)]);
     await log(db, me, 'void pay run', run.id, `${run.pay_group} ${run.from_date} to ${run.to_date}`);
     return json({ ok: true });
