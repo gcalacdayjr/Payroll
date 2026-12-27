@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.27.0
+**Version:** 0.28.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -100,21 +100,15 @@ Shifts and extra holidays are under Company Setup; `shift` and `rest_day` are in
 Menu > 13th Month creates a draft run (basic earned / 12). Menu > Reports exports contributions and tax by month, a bank list per approved run, and annual totals as a worksheet for Form 2316. These are plain CSV files, not agency or bank formats. The official 2316 is filled and signed outside the app, then uploaded as PDF. Tax on 13th month pay above 90,000 and year-end annualization are not computed.
 
 ## Gaps and open questions
-- [ ] Final pay, year-end tax annualization, official report and bank formats
-- [ ] Entries made before 0.19.0 count as already approved
-- [ ] Verify rates on agency sites; accountant to check sample payslips; loans, allowances, 13th month
-- [ ] Files cannot be deleted from the app; real Google scripts not yet tested
-- [ ] Managers see all employees, not only their department
-- [ ] Company setup items cannot be renamed or deleted
-- [ ] 201 files hold sensitive data: saved data on devices is not encrypted
-- [ ] Scanned document storage (D1 rows are limited to 2 MB)
-- [ ] Current SSS, PhilHealth, Pag-IBIG and BIR rates, including any 2027 changes, to be verified from official sources
-- [ ] Number of employees, pay frequency, pay types (monthly, daily, hourly)
-- [ ] Number of users, devices and companies
-- [ ] Test sign-in CPU time in production; forgotten passwords are reset by HR/admin
-- [ ] Protection of salary and ID data stored on offline devices (Data Privacy Act)
-- [ ] Large payroll runs may need batching (50 queries per request)
-- [ ] Backup routine beyond the 7-day recovery window
+- [ ] Official government report, bank file and GL formats: need each agency's or bank's specification
+- [ ] Verify SSS, PhilHealth, Pag-IBIG and BIR figures on official sites; accountant to check sample payslips
+- [ ] Live testing: screens on phones, D1 changes, Google scripts, sign-in CPU time
+- [ ] Data saved on devices is not encrypted (Data Privacy Act): use trusted, locked devices
+- [ ] No restore from backup; D1 recovery covers 7 days
+- [ ] Final pay is a worksheet only; year-end tax difference is reported, not deducted automatically
+- [ ] No monthly leave accrual or carry-over; no retro pay; no biometric devices
+- [ ] Very large companies may exceed the Worker CPU limit during a pay run
+- [ ] A manager not linked to a department sees all employees
 
 ## File map
 See `CLAUDE.md`.
@@ -161,3 +155,4 @@ See `CLAUDE.md`.
 - 0.25.0: 13th month pay
 - 0.26.0: Contribution, bank and annual summary CSV exports
 - 0.27.0: Form 2316: annual worksheet, signed PDF upload and employee download
+- 0.28.0: Delete setup items and files, manager department limit, year-end tax, final pay worksheet, backup

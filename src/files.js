@@ -72,6 +72,17 @@ export async function fileRoutes(name, req, db, me, json) {
       .bind(company, employee).all()).results.filter(f => f.kind !== '2316' || may2316(employee)));
   }
   if (!staff) return json({ error: 'Not allowed' }, 403);
+  if (b.remove) {
+    const f = await db.prepare('SELECT * FROM files WHERE id = ? AND company_id = ?').bind(b.remove, company).first();
+    if (!f || (f.kind === '2316' && !master)) return json({ error: 'Not allowed' }, 403);
+    const script = await db.prepare('SELECT * FROM gas_scripts WHERE id = ?').bind(f.script_id).first();
+    const res = await callGas(script, { action: 'delete', id: f.drive_id }).catch(() => ({}));
+    // An older storage script has no delete action and would answer as for a download.
+    if (!res.deleted) return json({ error: 'Not deleted. Update and redeploy the storage script' }, 502);
+    await db.prepare('DELETE FROM files WHERE id = ?').bind(f.id).run();
+    await log(db, me, 'file deleted', f.employee_id, f.name);
+    return json({ ok: true });
+  }
   if (b.kind === '2316' && (!master || b.mime !== 'application/pdf'))
     return json({ error: 'Only the payroll master or an admin uploads the signed PDF' }, 403);
   if (!['photo', 'document', '2316'].includes(b.kind) || !['image/jpeg', 'image/png', 'application/pdf'].includes(b.mime) ||

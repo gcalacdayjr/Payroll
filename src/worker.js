@@ -7,6 +7,7 @@ import { payslipRoutes } from './payslips.js';
 import { itemRoutes } from './items.js';
 import { thirteenthRoutes } from './thirteenth.js';
 import { reportRoutes } from './reports.js';
+import { finalPayRoutes } from './finalpay.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -50,11 +51,29 @@ export default {
     if (name === 'items') return itemRoutes(req, env.DB, user, json);
     if (name === 'thirteenth') return thirteenthRoutes(req, env.DB, user, json);
     if (name === 'reports') return reportRoutes(req, env.DB, user, json);
+    if (name === 'finalpay') return finalPayRoutes(req, env.DB, user, json);
+    if (name === 'backup') {
+      if (user.role !== 'admin') return json({ error: 'Not allowed' }, 403);
+      const out = { at: new Date().toISOString() };
+      // Password hashes, sessions and script secrets are left out.
+      for (const table of ['employees', 'attendance', 'org_items', 'leave_requests', 'pay_runs', 'paid_days', 'payslips', 'pay_items', 'loan_payments', 'thirteenth', 'files', 'audit_log'])
+        out[table] = (await env.DB.prepare(table === 'loan_payments' ? 'SELECT * FROM loan_payments WHERE item_id IN (SELECT id FROM pay_items WHERE company_id = ?)'
+          : `SELECT * FROM ${table} WHERE company_id = ?`).bind(user.company_id).all()).results;
+      return json(out);
+    }
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];
 
     const company = user.company_id;
+    // A manager linked to an employee record with a department works only with that department.
+    let team = null;
+    if (user.role === 'manager' && user.employee_id) {
+      const dept = (await env.DB.prepare("SELECT json_extract(profile, '$.department') AS d FROM employees WHERE id = ? AND company_id = ?")
+        .bind(user.employee_id, company).first())?.d;
+      if (dept) team = new Set((await env.DB.prepare("SELECT id FROM employees WHERE company_id = ? AND json_extract(profile, '$.department') = ?")
+        .bind(company, dept).all()).results.map(x => x.id));
+    }
     if (req.method === 'GET') {
       let { results } = await env.DB.prepare(list).bind(company).all();
       if (user.role === 'employee') {
@@ -64,6 +83,7 @@ export default {
       // Attendance-only roles never receive pay or personal details.
       if (name === 'employees' && ['manager', 'timekeeper'].includes(user.role))
         results = results.map(({ id, employee_no, name, active, rev }) => ({ id, employee_no, name, active, rev }));
+      if (team) results = results.filter(x => team.has(name === 'employees' ? x.id : x.employee_id));
       return json(results);
     }
     if (!(name === 'employees' ? EDIT_EMPLOYEES : EDIT_ATTENDANCE).includes(user.role)) return json({ error: 'Not allowed' }, 403);
@@ -75,6 +95,7 @@ export default {
 
     if (name === 'attendance' && !await env.DB.prepare('SELECT 1 AS x FROM employees WHERE id = ? AND company_id = ?')
       .bind(r.employee_id, company).first()) return json({ error: 'Employee not found' }, 400);
+    if (team && name === 'attendance' && !team.has(r.employee_id)) return json({ error: 'Not in your department' }, 403);
     const find = () => env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND company_id = ?`).bind(r.id, company).first();
     const old = await find();
     // Older app versions send no profile; keep the stored one.

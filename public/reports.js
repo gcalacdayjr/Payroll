@@ -2,11 +2,12 @@ const REPORTS = {
   contributions: { key: 'month', columns: ['employee_no', 'name', 'sss_no', 'sss', 'sss_employer', 'philhealth_no', 'philhealth', 'philhealth_employer',
     'pagibig_no', 'pagibig', 'pagibig_employer', 'tin', 'taxable', 'tax'] },
   bank: { key: 'run', columns: ['bank_name', 'account_no', 'account_name', 'employee_no', 'name', 'net'] },
-  annual: { key: 'year', columns: ['employee_no', 'name', 'tin', 'basic', 'gross', 'thirteenth', 'sss', 'philhealth', 'pagibig', 'taxable', 'tax'] }
+  annual: { key: 'year', columns: ['employee_no', 'name', 'tin', 'basic', 'gross', 'thirteenth', 'sss', 'philhealth', 'pagibig', 'taxable', 'tax', 'tax_due', 'tax_difference'] }
 };
-const MONEY = ['sss', 'sss_employer', 'philhealth', 'philhealth_employer', 'pagibig', 'pagibig_employer', 'taxable', 'tax', 'net', 'basic', 'gross', 'thirteenth'];
+const MONEY = ['sss', 'sss_employer', 'philhealth', 'philhealth_employer', 'pagibig', 'pagibig_employer', 'taxable', 'tax', 'net', 'basic', 'gross', 'thirteenth', 'tax_due', 'tax_difference'];
 async function loadReports() {
-  $('f-employee').replaceChildren(...(await all('employees')).map(e => new Option(e.name, e.id)));
+  for (const id of ['f-employee', 'x-employee']) $(id).replaceChildren(...(await all('employees')).map(e => new Option(e.name, e.id)));
+  $('x-result').replaceChildren();
   $('r-month').value ||= localToday().slice(0, 7);
   $('r-year').value ||= localToday().slice(0, 4);
   try {
@@ -33,4 +34,19 @@ $('f-upload').onclick = async () => {
     toast('Form 2316 released to the employee');
   } catch (err) { blockError(button, err.message); }
   button.disabled = false;
+};
+$('x-show').onclick = async () => {
+  try {
+    const r = await call('finalpay?employee_id=' + encodeURIComponent($('x-employee').value));
+    $('x-result').replaceChildren(...[[`Unpaid 13th month (${r.year})`, r.thirteenth], [`Unused ${r.leaveName}: ${r.leaveDays} day(s)`, r.leavePay],
+      ['Less loan balance', r.loans], [r.taxAdjust < 0 ? 'Tax refund' : 'Less tax still due', Math.abs(r.taxAdjust)], ['Total, excluding unpaid salary', r.total]]
+      .map(([label, value]) => item(`${label}: ${peso(value)}`)));
+  } catch (err) { blockError($('x-show'), err.message); }
+};
+$('backup').onclick = async () => {
+  try {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(await call('backup'))], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: `payroll-backup-${localToday()}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) { blockError($('backup'), err.message); }
 };

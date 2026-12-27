@@ -13,6 +13,12 @@ export const RATES = [{
     month: [[20833, 0, .15], [33333, 1875, .2], [66667, 8541.8, .25], [166667, 33541.8, .3], [666667, 183541.8, .35]]
   }
 }];
+// Annual income tax (TRAIN, from 2023). Amount in centavos.
+export function annualTax(taxable, rates = RATES[0]) {
+  const table = [[250000, 0, .15], [400000, 22500, .2], [800000, 102500, .25], [2000000, 402500, .3], [8000000, 2202500, .35]];
+  const row = table.findLast(r => taxable > r[0] * 100);
+  return row ? Math.round(row[1] * 100 + (taxable - row[0] * 100) * row[2]) : 0;
+}
 export const frequency = scheme => scheme === 'day' ? 'day' : scheme === 'week' ? 'week' : scheme.includes(',') ? 'semi' : 'month';
 const weekday = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
 

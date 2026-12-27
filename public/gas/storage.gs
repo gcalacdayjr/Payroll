@@ -13,6 +13,7 @@ function doPost(e) {
   const file = DriveApp.getFileById(b.id);
   const parents = file.getParents();
   if (!parents.hasNext() || parents.next().getId() !== folder.getId()) return out({ ok: false, error: 'Not found' });
+  if (b.action === 'delete') { file.setTrashed(true); return out({ ok: true, deleted: true }); }
   return out({ ok: true, data: Utilities.base64Encode(file.getBlob().getBytes()) });
 }
 const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

@@ -16,6 +16,11 @@ export async function companyRoutes(name, req, db, me, json) {
     .bind(me.company_id).all()).results);
   if (!EDIT_EMPLOYEES.includes(me.role)) return json({ error: 'Not allowed' }, 403);
   const b = await req.json().catch(() => null);
+  if (b?.remove) {
+    await db.prepare('DELETE FROM org_items WHERE id = ? AND company_id = ?').bind(b.remove, me.company_id).run();
+    await log(db, me, 'setup', b.remove, 'deleted');
+    return json({ ok: true });
+  }
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (b?.type === 'holiday') b.name = b.date;
   if (!['department', 'cost_center', 'pay_group', 'shift', 'holiday', 'leave'].includes(b?.type) || !b.name?.trim()) return json({ error: 'Enter a type and name' }, 400);

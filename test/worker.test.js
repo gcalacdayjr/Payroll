@@ -210,3 +210,22 @@ test('only admin or payroll upload Form 2316; the employee can list it', async (
   assert.equal((await list(await login('hr1'))).length, 0);
   globalThis.fetch = realFetch;
 });
+test('managers see their department; setup items can be deleted', async () => {
+  const get = async (path, token) => (await worker.fetch(new Request('https://x/api/' + path, { headers: { Authorization: 'Bearer ' + token } }), env)).json();
+  await put({ id: 'm', employee_no: '13', name: 'Manager', pay_type: 'daily', rate_centavos: 100, active: 1, profile: JSON.stringify({ department: 'Ops' }), base_rev: 0 });
+  await post('users', { username: 'mgr', proof, role: 'manager', employee_id: 'm', active: true }, admin);
+  const { token } = await (await post('login', { username: 'mgr', proof })).json();
+  assert.deepEqual((await get('employees', token)).map(e => e.id), ['m']);
+  const item = (await get('org', admin))[0];
+  await post('org', { remove: item.id }, admin);
+  assert.ok(!(await get('org', admin)).some(o => o.id === item.id));
+});
+test('final pay worksheet and backup', async () => {
+  const get = async path => worker.fetch(new Request('https://x/api/' + path, { headers: { Authorization: 'Bearer ' + admin } }), env);
+  const f = await (await get('finalpay?employee_id=q')).json();
+  assert.equal(f.total, f.thirteenth + f.leavePay - f.loans - f.taxAdjust);
+  const backup = await (await get('backup')).text();
+  assert.ok(!backup.includes('secret') && !backup.includes('"hash"'));
+  const { annualTax } = await import('../src/compute.js');
+  assert.equal(annualTax(50000000), 4250000);
+});

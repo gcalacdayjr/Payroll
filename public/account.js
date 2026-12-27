@@ -190,7 +190,18 @@ async function loadCompany() {
   const canSeeLog = ['admin', 'payroll'].includes(session().role);
   $('audit-box').hidden = !canSeeLog;
   try {
-    $('org-list').replaceChildren(...(await call('org')).map(o => item(`${o.type.replace('_', ' ')}: ${o.name} ${o.details}`)));
+    $('org-list').replaceChildren(...(await call('org')).map(o => {
+      const li = item(`${o.type.replace('_', ' ')}: ${o.name} ${o.details} `);
+      if (['admin', 'hr', 'payroll'].includes(session().role)) {
+        const b = el('button', 'Delete');
+        b.onclick = async () => {
+          if (!confirm(`Delete ${o.name}?`)) return;
+          try { await call('org', { remove: o.id }); await loadCompany(); await loadLists(); toast('Deleted'); } catch (err) { blockError(b, err.message); }
+        };
+        li.append(b);
+      }
+      return li;
+    }));
     if (!canSeeLog) return;
     const names = Object.fromEntries((await all('employees')).map(e => [e.id, e.name]));
     $('audit').replaceChildren(...(await call('audit')).map(a => item(

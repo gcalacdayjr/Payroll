@@ -21,7 +21,17 @@ async function renderFiles(employee, list, img) {
           Object.assign(document.createElement('a'), { href: url, download: name }).click();
         } catch (err) { blockError(b, err.message); }
       };
-      const li = document.createElement('li'); li.append(b); return li;
+      const li = document.createElement('li'); li.append(b);
+      if (['admin', 'hr', 'payroll'].includes(session()?.role) && list.id === 'files') {
+        const del = el('button', 'Delete');
+        del.type = 'button';
+        del.onclick = async () => {
+          if (!confirm(`Delete ${f.name}?`)) return;
+          try { await call('files', { remove: f.id }); toast('File deleted'); renderFiles(employee, list, img); } catch (err) { blockError(del, err.message); }
+        };
+        li.append(del);
+      }
+      return li;
     }));
     const photo = files.find(f => f.kind === 'photo');
     if (!photo) return;
