@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.26.0
+**Version:** 0.27.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -96,7 +96,11 @@ Assumptions to confirm: daily rate of monthly staff = rate x 12 / `work_days_per
 ## Time and attendance
 Shifts and extra holidays are under Company Setup; `shift` and `rest_day` are in the 201 Employment section. Time in/out computes late, undertime, overtime (after shift end; rest day: beyond 8 hours) and night minutes (10 p.m. to 6 a.m.). No grace period. Overtime, and changes to past entries, wait in Menu > Approvals for another admin or approver (own entry only if nobody else can); pay runs stop while any are pending. 2027 holidays follow Proclamation 1427; add Eid dates and any 2026 dates by hand.
 
+## Year end and reports
+Menu > 13th Month creates a draft run (basic earned / 12). Menu > Reports exports contributions and tax by month, a bank list per approved run, and annual totals as a worksheet for Form 2316. These are plain CSV files, not agency or bank formats. The official 2316 is filled and signed outside the app, then uploaded as PDF. Tax on 13th month pay above 90,000 and year-end annualization are not computed.
+
 ## Gaps and open questions
+- [ ] Final pay, year-end tax annualization, official report and bank formats
 - [ ] Entries made before 0.19.0 count as already approved
 - [ ] Verify rates on agency sites; accountant to check sample payslips; loans, allowances, 13th month
 - [ ] Files cannot be deleted from the app; real Google scripts not yet tested
@@ -156,3 +160,4 @@ See `CLAUDE.md`.
 - 0.24.0: Pay runs are drafts until approved; payroll register CSV
 - 0.25.0: 13th month pay
 - 0.26.0: Contribution, bank and annual summary CSV exports
+- 0.27.0: Form 2316: annual worksheet, signed PDF upload and employee download

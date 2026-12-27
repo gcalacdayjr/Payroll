@@ -197,3 +197,16 @@ test('reports total approved pay only', async () => {
   assert.equal((await (await get('month=2026-03')).json()).length, 0); // still drafts
   assert.equal((await get('month=x')).status, 400);
 });
+test('only admin or payroll upload Form 2316; the employee can list it', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ ok: true, id: 'drive1' });
+  await post('scripts', { kind: 'storage', label: 'files', secret: 's'.repeat(30), url: 'https://script.google.com/macros/s/AAA/exec' }, admin);
+  const body = { employee_id: 'q', kind: '2316', name: 'Form-2316-2026.pdf', mime: 'application/pdf', data: 'AAAA' };
+  const login = async u => (await (await post('login', { username: u, proof })).json()).token;
+  assert.equal((await post('files', body, await login('hr1'))).status, 403);
+  assert.equal((await post('files', body, admin)).status, 200);
+  const list = async token => (await worker.fetch(new Request('https://x/api/files?employee_id=q', { headers: { Authorization: 'Bearer ' + token } }), env)).json();
+  assert.equal((await list(await login('slipper'))).length, 1);
+  assert.equal((await list(await login('hr1'))).length, 0);
+  globalThis.fetch = realFetch;
+});

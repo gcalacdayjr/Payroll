@@ -6,6 +6,7 @@ const REPORTS = {
 };
 const MONEY = ['sss', 'sss_employer', 'philhealth', 'philhealth_employer', 'pagibig', 'pagibig_employer', 'taxable', 'tax', 'net', 'basic', 'gross', 'thirteenth'];
 async function loadReports() {
+  $('f-employee').replaceChildren(...(await all('employees')).map(e => new Option(e.name, e.id)));
   $('r-month').value ||= localToday().slice(0, 7);
   $('r-year').value ||= localToday().slice(0, 4);
   try {
@@ -20,4 +21,16 @@ for (const [name, { key, columns }] of Object.entries(REPORTS)) $('r-' + name).o
     if (!rows.length) throw new Error('Nothing approved for that choice');
     downloadCsv(`${name}-${value}.csv`, [columns, ...rows.map(r => columns.map(c => MONEY.includes(c) ? pesos(r[c]) : r[c]))]);
   } catch (err) { blockError(button, err.message); }
+};
+$('f-upload').onclick = async () => {
+  const button = $('f-upload'), file = $('f-file').files[0], year = $('r-year').value;
+  try {
+    if (!file) throw new Error('Choose the signed PDF');
+    if (file.type !== 'application/pdf' || file.size > 1500000) throw new Error('Use a PDF up to 1.5 MB');
+    button.disabled = true;
+    await call('files', { employee_id: $('f-employee').value, kind: '2316', name: `Form-2316-${year}.pdf`, mime: file.type, data: await base64(file) });
+    $('f-file').value = '';
+    toast('Form 2316 released to the employee');
+  } catch (err) { blockError(button, err.message); }
+  button.disabled = false;
 };

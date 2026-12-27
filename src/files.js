@@ -55,9 +55,12 @@ export async function fileRoutes(name, req, db, me, json) {
 
   const staff = EDIT_EMPLOYEES.includes(me.role);
   const allowed = employee => staff || (me.role === 'employee' && employee === me.employee_id);
+  // Signed Form 2316: only the payroll master or an admin, and the employee it belongs to.
+  const master = ['admin', 'payroll'].includes(me.role);
+  const may2316 = employee => master || employee === me.employee_id;
   if (!b && url.searchParams.has('id')) {
     const f = await db.prepare('SELECT * FROM files WHERE id = ? AND company_id = ?').bind(url.searchParams.get('id'), company).first();
-    if (!f || !allowed(f.employee_id)) return json({ error: 'Not found' }, 404);
+    if (!f || !allowed(f.employee_id) || (f.kind === '2316' && !may2316(f.employee_id))) return json({ error: 'Not found' }, 404);
     const script = await db.prepare('SELECT * FROM gas_scripts WHERE id = ?').bind(f.script_id).first();
     const res = await callGas(script, { action: 'get', id: f.drive_id }).catch(() => ({}));
     return res.ok ? json({ name: f.name, mime: f.mime, data: res.data }) : json({ error: 'File storage did not respond' }, 502);
@@ -66,10 +69,12 @@ export async function fileRoutes(name, req, db, me, json) {
     const employee = url.searchParams.get('employee_id');
     if (!allowed(employee)) return json({ error: 'Not allowed' }, 403);
     return json((await db.prepare('SELECT id, kind, name, at FROM files WHERE company_id = ? AND employee_id = ? ORDER BY at DESC')
-      .bind(company, employee).all()).results);
+      .bind(company, employee).all()).results.filter(f => f.kind !== '2316' || may2316(employee)));
   }
   if (!staff) return json({ error: 'Not allowed' }, 403);
-  if (!['photo', 'document'].includes(b.kind) || !['image/jpeg', 'image/png', 'application/pdf'].includes(b.mime) ||
+  if (b.kind === '2316' && (!master || b.mime !== 'application/pdf'))
+    return json({ error: 'Only the payroll master or an admin uploads the signed PDF' }, 403);
+  if (!['photo', 'document', '2316'].includes(b.kind) || !['image/jpeg', 'image/png', 'application/pdf'].includes(b.mime) ||
       typeof b.data !== 'string' || b.data.length > 2000000) return json({ error: 'Use a PDF, JPG or PNG up to 1.5 MB' }, 400);
   if (!await db.prepare('SELECT 1 AS x FROM employees WHERE id = ? AND company_id = ?').bind(b.employee_id, company).first())
     return json({ error: 'Save and upload the employee first' }, 400);

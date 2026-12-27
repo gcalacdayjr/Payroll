@@ -8,8 +8,8 @@ One phase at a time. Each ends with tests and a README update.
 | 1 | Company setup (departments, cost centers, pay groups, cut-offs), pay history, bank details, audit log, more roles (manager, timekeeper, payroll, approver) | Built, UI untested |
 | 2 | Shifts, holiday calendar, time in/out, lates, undertime, night differential, manual corrections with maker-checker | Built, needs live testing |
 | 3 | Leave types, balances, filing and approval | Built, needs live testing. No monthly accrual or carry-over |
-| 4 | Payroll engine and payslips | Computation and payslips built. Loans, allowances, run approval and register still to do |
-| 5 | 13th month, retro pay, final pay, annualization, Form 2316 (payroll master uploads signed copy), bank files, government reports, GL export | Planned |
+| 4 | Payroll engine and payslips | Computation and payslips built. Loans, allowances, run approval and register built |
+| 5 | 13th month, retro pay, final pay, annualization, Form 2316 (payroll master uploads signed copy), bank files, government reports, GL export | Partly built: 13th month, exports, Form 2316. Final pay, annualization, official formats and GL export to do |
 
 ## Limits on free plans (to confirm when reached)
 - Biometric terminals need a device or bridge that can send logs to the API. Web clock-in comes first.

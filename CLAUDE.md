@@ -20,6 +20,9 @@ Read other README sections only when needed.
 | `src/leave.js`, `public/leave.js` | Leave |
 | `src/compute.js` | Rates and payslip computation |
 | `src/payslips.js`, `public/payslips.js` | Payslips |
+| `src/items.js`, `public/items.js` | Loans and allowances |
+| `src/thirteenth.js`, `public/thirteenth.js` | 13th month |
+| `src/reports.js`, `public/reports.js` | CSV exports, Form 2316 upload |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |
