@@ -24,6 +24,7 @@ Read other README sections only when needed.
 | `src/thirteenth.js`, `public/thirteenth.js` | 13th month |
 | `src/reports.js`, `public/reports.js` | CSV exports, Form 2316 upload |
 | `src/finalpay.js` | Final pay worksheet |
+| `src/workflow.js`, `public/home.js` | Payroll checklist (home screen) |
 | `public/account.js` | Sign-in, accounts screen, employee view, install |
 | `public/app.js` | Screens, offline storage, sync, auto-update |
 | `public/sw.js` | Offline cache (list new public files here) |

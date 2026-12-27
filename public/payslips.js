@@ -31,6 +31,22 @@ async function loadSlips() {
       const b = el('button', 'Download register (CSV)', 'primary w-full');
       b.onclick = () => registerCsv(slips);
       $('slips').prepend(b);
+      if (session().role !== 'approver') {
+        const mail = el('button', 'Email all payslips', 'w-full');
+        mail.onclick = async () => {
+          if (!confirm(`Email ${slips.length} payslip(s)?`)) return;
+          mail.disabled = true;
+          let sent = 0;
+          const failed = [];
+          for (const s of slips) {
+            try { await call('payslips', { run: s.run_id, employee: s.employee_id }); sent++; } catch (err) { failed.push(`${s.name}: ${err.message}`); }
+          }
+          toast(`${sent} payslip(s) sent`);
+          if (failed.length) blockError(mail, `Not sent: ${failed.join('; ')}`);
+          mail.disabled = false;
+        };
+        b.after(mail);
+      }
     }
     if (!slips.length) $('slips').replaceChildren(el('p', 'No payslips yet.', 'empty'));
   } catch { $('slips').replaceChildren(el('p', 'Connect to the internet to view payslips.', 'empty')); }

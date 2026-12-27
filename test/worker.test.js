@@ -229,3 +229,9 @@ test('final pay worksheet and backup', async () => {
   const { annualTax } = await import('../src/compute.js');
   assert.equal(annualTax(50000000), 4250000);
 });
+test('the payroll checklist reports what is left to do', async () => {
+  const res = await worker.fetch(new Request('https://x/api/workflow?group=B&from=2026-02-01&to=2026-02-15', { headers: { Authorization: 'Bearer ' + admin } }), env);
+  const s = await res.json();
+  assert.equal(s.members, 1);
+  assert.equal(s.run.approved, true);
+});

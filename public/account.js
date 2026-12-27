@@ -11,7 +11,8 @@ for (const role of ['admin', 'payroll', 'employee']) VIEWS[role].push('payslips'
 for (const role of ['admin', 'hr', 'payroll']) VIEWS[role].push('items');
 for (const role of ['admin', 'payroll']) VIEWS[role].push('thirteenth');
 for (const role of ['admin', 'payroll']) VIEWS[role].push('reports');
-const TABS = { reports: 'Reports', thirteenth: '13th Month', items: 'Loans and Allowances', payslips: 'Payslips', leave: 'Leave', employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', daily: 'Daily Entry', payruns: 'Pay Runs', approvals: 'Approvals', company: 'Company', profile: 'My Profile' };
+for (const role of ['admin', 'hr', 'payroll', 'approver']) VIEWS[role].unshift('home');
+const TABS = { home: 'Payroll', reports: 'Reports', thirteenth: '13th Month', items: 'Loans and Allowances', payslips: 'Payslips', leave: 'Leave', employees: 'Employees', attendance: 'Attendance', users: 'Accounts', me: 'My record', daily: 'Daily Entry', payruns: 'Pay Runs', approvals: 'Approvals', company: 'Company', profile: 'My Profile' };
 
 function view(name) {
   $('title').textContent = TABS[name];
@@ -21,6 +22,7 @@ function view(name) {
     $('tab-' + t).hidden = ['users', 'company', 'daily', 'payruns', 'approvals', 'reports', 'thirteenth', 'items', 'payslips', 'leave'].includes(t) || !VIEWS[session()?.role]?.includes(t);
   }
   if (name === 'users') loadUsers();
+  if (name === 'home') loadHome();
   if (name === 'payruns') loadRuns();
   if (name === 'reports') loadReports();
   if (name === 'thirteenth') loadThirteenth();

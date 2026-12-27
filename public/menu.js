@@ -12,26 +12,31 @@ const ICONS = {
   lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
   card: 'M3 5h18v14H3zM7 10h4M7 14h10'
 };
+// Grouped in the order of the payroll cycle: set up, people, time, pay, then after pay.
+const PAY = ['admin', 'payroll', 'approver'];
+const tile = (group, label, icon, color, roles, run) => [group, label, icon, color, roles, run];
+const go = (name, section) => () => open_(name, section);
 const TILES = [
-  ['Manage', 'Add employee', 'add', 'bg-blue-100 text-blue-700', EDITORS, () => { open_('employees'); $('add').click(); }],
-  ['Manage', 'Employees', 'people', 'bg-purple-100 text-purple-700', [...EDITORS, 'approver'], () => open_('employees')],
-  ['Manage', 'Attendance', 'calendar', 'bg-indigo-100 text-indigo-700', STAFF, () => open_('attendance')],
-  ['Manage', 'Daily Entry', 'clock', 'bg-purple-100 text-purple-700', ['admin', 'hr', 'manager', 'timekeeper'], () => open_('daily')],
-  ['Manage', 'Approvals', 'shield', 'bg-amber-100 text-amber-700', ['admin', 'approver'], () => open_('approvals')],
-  ['Manage', 'Pay Runs', 'card', 'bg-green-100 text-green-700', ['admin', 'payroll', 'approver'], () => open_('payruns')],
-  ['Manage', 'Company Setup', 'building', 'bg-orange-100 text-orange-700', EDITORS, () => open_('company', 'org')],
-  ['Manage', 'Manage Users', 'shield', 'bg-green-100 text-green-700', ['admin', 'hr'], () => open_('users')],
-  ['Manage', 'Leave', 'calendar', 'bg-green-100 text-green-700', ['admin', 'hr', 'approver', 'manager', 'employee'], () => open_('leave')],
-  ['Manage', 'Payslips', 'card', 'bg-blue-100 text-blue-700', ['admin', 'payroll', 'employee'], () => { slipRun = null; open_('payslips'); }],
-  ['Manage', 'Loans and Allowances', 'card', 'bg-orange-100 text-orange-700', ['admin', 'hr', 'payroll'], () => open_('items')],
-  ['Manage', '13th Month', 'card', 'bg-rose-100 text-rose-700', ['admin', 'payroll'], () => open_('thirteenth')],
-  ['Manage', 'Reports', 'clock', 'bg-indigo-100 text-indigo-700', ['admin', 'payroll'], () => open_('reports')],
-  ['Manage', 'Upload Now', 'upload', 'bg-amber-100 text-amber-700', STAFF, () => { history.back(); sync(); }],
-  ['Manage', 'My Record', 'card', 'bg-blue-100 text-blue-700', ['employee'], () => open_('me')],
-  ['Manage', 'Change Password', 'lock', 'bg-indigo-100 text-indigo-700', [...STAFF, 'employee'], () => {
-    open_('profile'); document.querySelector('details.row').open = true; }],
-  ['Admin only', 'Email and Files', 'mail', 'bg-rose-100 text-rose-700', ['admin'], () => open_('company', 'scripts')],
-  ['Admin only', 'Activity Log', 'clock', 'bg-rose-100 text-rose-700', ['admin', 'payroll'], () => open_('company', 'audit')]
+  tile('1. Set up', 'Company Setup', 'building', 'bg-orange-100 text-orange-700', EDITORS, go('company', 'org')),
+  tile('1. Set up', 'Manage Users', 'shield', 'bg-green-100 text-green-700', ['admin', 'hr'], go('users')),
+  tile('1. Set up', 'Email and Files', 'mail', 'bg-rose-100 text-rose-700', ['admin'], go('company', 'scripts')),
+  tile('2. People', 'Add employee', 'add', 'bg-blue-100 text-blue-700', EDITORS, () => { open_('employees'); $('add').click(); }),
+  tile('2. People', 'Employees', 'people', 'bg-purple-100 text-purple-700', [...EDITORS, 'approver'], go('employees')),
+  tile('2. People', 'Loans and Allowances', 'card', 'bg-orange-100 text-orange-700', EDITORS, go('items')),
+  tile('3. Time and leave', 'Attendance', 'calendar', 'bg-indigo-100 text-indigo-700', STAFF, go('attendance')),
+  tile('3. Time and leave', 'Daily Entry', 'clock', 'bg-purple-100 text-purple-700', ['admin', 'hr', 'manager', 'timekeeper'], go('daily')),
+  tile('3. Time and leave', 'Leave', 'calendar', 'bg-green-100 text-green-700', ['admin', 'hr', 'approver', 'manager', 'employee'], go('leave')),
+  tile('3. Time and leave', 'Approvals', 'shield', 'bg-amber-100 text-amber-700', ['admin', 'approver'], go('approvals')),
+  tile('4. Payroll', 'Payroll Checklist', 'clock', 'bg-blue-100 text-blue-700', [...PAY, 'hr'], go('home')),
+  tile('4. Payroll', 'Pay Runs', 'card', 'bg-green-100 text-green-700', PAY, go('payruns')),
+  tile('4. Payroll', 'Payslips', 'card', 'bg-blue-100 text-blue-700', ['admin', 'payroll', 'employee'], () => { slipRun = null; open_('payslips'); }),
+  tile('5. After payroll', 'Reports', 'clock', 'bg-indigo-100 text-indigo-700', ['admin', 'payroll'], go('reports')),
+  tile('5. After payroll', '13th Month', 'card', 'bg-rose-100 text-rose-700', ['admin', 'payroll'], go('thirteenth')),
+  tile('5. After payroll', 'Activity Log', 'clock', 'bg-rose-100 text-rose-700', ['admin', 'payroll'], go('company', 'audit')),
+  tile('My account', 'My Record', 'card', 'bg-blue-100 text-blue-700', ['employee'], go('me')),
+  tile('My account', 'Upload Now', 'upload', 'bg-amber-100 text-amber-700', STAFF, () => { history.back(); sync(); }),
+  tile('My account', 'Change Password', 'lock', 'bg-indigo-100 text-indigo-700', [...STAFF, 'employee'], () => {
+    open_('profile'); document.querySelector('details.row').open = true; })
 ];
 let section = 'org';
 const SECTIONS = { org: 'Company Setup', scripts: 'Email and Files', audit: 'Activity Log' };
@@ -66,7 +71,7 @@ function open_(name, sec) {
 }
 function buildDrawer() {
   const role = session().role, waiting = $('s-waiting').textContent;
-  $('tiles').replaceChildren(...['Manage', 'Admin only'].flatMap(group => {
+  $('tiles').replaceChildren(...[...new Set(TILES.map(t => t[0]))].flatMap(group => {
     const list = TILES.filter(t => t[0] === group && t[4].includes(role));
     if (!list.length) return [];
     const grid = Object.assign(document.createElement('div'), { className: 'grid grid-cols-3 gap-3' });
@@ -95,7 +100,7 @@ function pick(id) {
   scrollTo(0, 0);
 }
 // Bottom tabs and sign-out leave the menu.
-for (const id of ['tab-employees', 'tab-attendance', 'tab-me', 'tab-profile', 'avatar', 'signout'])
+for (const id of ['tab-home', 'tab-employees', 'tab-attendance', 'tab-me', 'tab-profile', 'avatar', 'signout'])
   $(id).addEventListener('click', () => {
     drawer(false);
     $('back').hidden = true;

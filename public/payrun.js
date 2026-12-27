@@ -11,10 +11,11 @@ async function loadRuns() {
   clearPreview();
   try {
     groups = (await call('org')).filter(o => o.type === 'pay_group');
-    const chosen = $('run-group').value;
+    const chosen = runPreset?.group ?? $('run-group').value;
     $('run-group').replaceChildren(...groups.map(g => new Option(g.name)));
     if (groups.some(g => g.name === chosen)) $('run-group').value = chosen;
-    setPeriod(localToday());
+    setPeriod(runPreset?.day ?? localToday());
+    runPreset = null;
     if (!groups.length) $('run-preview').replaceChildren(item('Add a pay group under Company Setup first.'));
     const mayPay = session().role !== 'approver';
     $('run-form').hidden = !mayPay;

@@ -5,6 +5,7 @@
 @source "../public/account.js";
 @source "../public/files.js";
 @source "../public/menu.js";
+@source "../public/home.js";
 @source "../public/reports.js";
 @source "../public/thirteenth.js";
 @source "../public/items.js";
@@ -279,3 +280,18 @@ body:has(.toast) .fab { bottom: calc(10rem + env(safe-area-inset-bottom)); }
   main { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom: 6rem; }
 }
+
+@layer components {
+  #home-bar { @apply mb-2 grid gap-2; }
+  .stepper { @apply flex items-center justify-between gap-2 text-center; }
+  .stepper button { @apply w-12 text-2xl; }
+  #steps { @apply grid list-none gap-2 p-0; }
+  .step { @apply grid gap-1 border border-line bg-surface; }
+  .step-head { @apply flex items-center gap-2; }
+  .step h3 { @apply text-base font-bold; }
+  .step p { @apply text-muted; }
+  .step .actions { @apply flex-wrap justify-start empty:hidden; }
+  .num-dot { @apply grid size-7 shrink-0 place-items-center rounded-full bg-soft font-bold text-accent; }
+  .step[data-done="true"] .num-dot { @apply bg-green-100 text-green-800; }
+}
+@layer components { .step h3 { @apply m-0 tracking-normal text-ink normal-case; } }

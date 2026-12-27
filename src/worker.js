@@ -8,6 +8,7 @@ import { itemRoutes } from './items.js';
 import { thirteenthRoutes } from './thirteenth.js';
 import { reportRoutes } from './reports.js';
 import { finalPayRoutes } from './finalpay.js';
+import { workflowRoutes } from './workflow.js';
 import { fileRoutes } from './files.js';
 import { companyRoutes, log, EDIT_EMPLOYEES, EDIT_ATTENDANCE } from './company.js';
 
@@ -61,6 +62,7 @@ export default {
           : `SELECT * FROM ${table} WHERE company_id = ?`).bind(user.company_id).all()).results;
       return json(out);
     }
+    if (name === 'workflow') return workflowRoutes(req, env.DB, user, json);
     if (name === 'org' || name === 'audit') return companyRoutes(name, req, env.DB, user, json);
     if (!Object.hasOwn(TABLES, name)) return json({ error: 'Not found' }, 404);
     const { fields, list, valid } = TABLES[name];

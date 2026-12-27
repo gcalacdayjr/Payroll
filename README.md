@@ -15,7 +15,7 @@ Philippine Payroll web app.
 11. Inputs: floating labels, validate on blur, typing clears the error, error summary on top, numeric keypads for numeric fields. Blocking errors stay inline beside the field, never in a toast.
 12. Toasts: 4 s plus 10 s per 10 words; pause on hover and when the tab is hidden; bottom on phones, bottom right on landscape and desktop; at most 3, newest in front; duplicates add a count; announced politely with sound and short vibration; Undo/Redo where possible.
 
-**Version:** 0.28.1
+**Version:** 0.29.0
 
 ## Constraints
 - GitHub repository, Cloudflare hosting, Cloudflare D1 database
@@ -99,6 +99,9 @@ Shifts and extra holidays are under Company Setup; `shift` and `rest_day` are in
 ## Year end and reports
 Menu > 13th Month creates a draft run (basic earned / 12). Menu > Reports exports contributions and tax by month, a bank list per approved run, and annual totals as a worksheet for Form 2316. These are plain CSV files, not agency or bank formats. The official 2316 is filled and signed outside the app, then uploaded as PDF. Tax on 13th month pay above 90,000 and year-end annualization are not computed.
 
+## Payroll cycle
+The Payroll home screen follows, per pay group and period: employees, attendance, approvals, adjustments, pay run, approval, release. The menu groups tools in the same order. Put new tools in the matching group in `public/menu.js`.
+
 ## Gaps and open questions
 - [ ] Official government report, bank file and GL formats: need each agency's or bank's specification
 - [ ] Verify SSS, PhilHealth, Pag-IBIG and BIR figures on official sites; accountant to check sample payslips
@@ -157,3 +160,4 @@ See `CLAUDE.md`.
 - 0.27.0: Form 2316: annual worksheet, signed PDF upload and employee download
 - 0.28.0: Delete setup items and files, manager department limit, year-end tax, final pay worksheet, backup
 - 0.28.1: Bottom bar no longer covers content; Pay group, department, cost center and shift are dropdowns
+- 0.29.0: Payroll checklist home screen, menu grouped by payroll cycle, email all payslips
