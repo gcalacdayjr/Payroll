@@ -3,7 +3,7 @@ import { log } from './company.js';
 
 const peso = c => 'PHP ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const slipText = s => [`Payslip for ${s.name} (${s.employee_no})`, `Period: ${s.from} to ${s.to}, ${s.days} day(s)`, '',
-  `Basic: ${peso(s.basic)}`, `Overtime: ${peso(s.overtime)}`, `Holiday and rest day premium: ${peso(s.premium)}`, `Night differential: ${peso(s.night)}`,
+  ...(s.workdays ? [`Workdays (Mon-Fri): ${s.workdays}, absent: ${s.absent}`] : []), `Basic: ${peso(s.basic)}`, `Overtime: ${peso(s.overtime)}`, `Holiday and rest day premium: ${peso(s.premium)}`, `Night differential: ${peso(s.night)}`,
   `Less absences: ${peso(s.absences)}`, `Less late and undertime: ${peso(s.lateness)}`, `Allowances: ${peso(s.allowances ?? 0)}`, `Gross pay: ${peso(s.gross)}`, '',
   `SSS: ${peso(s.deductions.sss)}`, `PhilHealth: ${peso(s.deductions.philhealth)}`, `Pag-IBIG: ${peso(s.deductions.pagibig)}`,
   `Withholding tax: ${peso(s.deductions.tax)}`,

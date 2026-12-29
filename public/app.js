@@ -118,7 +118,9 @@ function dayRow(e, date, records, label, heading) {
   first.dataset.label = heading;
   const holiday = orgList().find(o => o.type === 'holiday' && o.name === date)?.details ?? HOLIDAYS[date];
   const profile = JSON.parse(e.profile || '{}');
-  const restDay = profile.rest_day === new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+  const dayName = new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+  // Monthly-paid staff work Monday to Friday.
+  const restDay = e.pay_type === 'monthly' ? ['saturday', 'sunday'].includes(dayName) : profile.rest_day === dayName;
   for (const text of [holiday, restDay && 'Rest day']) if (text) first.append(el('small', text, 'day-note'));
   const status = document.createElement('select');
   status.append(new Option('—', ''), ...['present', 'absent', 'leave', 'restday'].map(v => new Option(v)));

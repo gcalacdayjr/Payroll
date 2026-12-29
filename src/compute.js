@@ -22,6 +22,10 @@ export function annualTax(taxable, rates = RATES[0]) {
 export const frequency = scheme => scheme === 'day' ? 'day' : scheme === 'week' ? 'week' : scheme.includes(',') ? 'semi' : 'month';
 const weekday = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
 
+// Monthly-paid staff work Monday to Friday. Others have one rest day, set in the 201 file.
+export const isRest = (date, type, restDay) => type === 'monthly' ? ['saturday', 'sunday'].includes(weekday(date)) : weekday(date) === restDay;
+export const workDaysPerYear = (type, profile) => +profile.work_days_per_year || (type === 'monthly' ? 261 : 313);
+
 export function withholding(taxable, freq, rates = RATES[0]) {
   const row = rates.tax[freq].findLast(r => taxable > r[0] * 100);
   return row ? Math.round(row[1] * 100 + (taxable - row[0] * 100) * row[2]) : 0;
@@ -41,8 +45,9 @@ export function contributions(monthly, rates = RATES[0]) {
 // days: dates being paid. records: attendance by date. holiday(date): 'regular', 'special' or ''.
 // share: days paid / days in the period (used for monthly salaries).
 export function payslip({ employee, profile, days, records, paidLeave, holiday, freq, share, rates = RATES[0] }) {
-  const factor = +profile.work_days_per_year || 313;
   const rate = employee.rate_centavos, type = employee.pay_type;
+  const factor = workDaysPerYear(type, profile);
+  const count = { workdays: 0, absent: 0, unrecorded: 0 };
   const daily = type === 'daily' ? rate : type === 'hourly' ? rate * 8 : rate * 12 / factor;
   const hourly = daily / 8, monthly = type === 'monthly' ? rate : daily * factor / 12;
   const periods = { semi: 2, month: 1, week: 52 / 12, day: factor / 12 }[freq];
@@ -50,10 +55,15 @@ export function payslip({ employee, profile, days, records, paidLeave, holiday, 
   if (type === 'monthly') add.basic = (freq === 'day' ? daily * days.length : monthly / periods * share);
   for (const d of days) {
     const r = records.get(d), special = holiday(d) === 'special', regular = holiday(d) === 'regular';
-    const rest = weekday(d) === profile.rest_day, worked = r?.status === 'present';
+    const rest = isRest(d, type, profile.rest_day), worked = r?.status === 'present';
     const onLeave = r?.status === 'leave' && paidLeave.has(d);
     if (type === 'monthly') {
-      if (r?.status === 'absent' || (r?.status === 'leave' && !paidLeave.has(d))) add.absences += daily;
+      // Only Monday to Friday can be absent; holidays are not deducted.
+      if (!rest && !regular && !special) {
+        count.workdays++;
+        if (r?.status === 'absent' || (r?.status === 'leave' && !paidLeave.has(d))) { add.absences += daily; count.absent++; }
+        else if (!r) count.unrecorded++;
+      }
     } else if (worked || onLeave || (regular && !rest)) add.basic += daily;
     if (!worked) continue;
     // Extra pay on top of basic for work on rest days and holidays.
@@ -64,6 +74,8 @@ export function payslip({ employee, profile, days, records, paidLeave, holiday, 
     add.night += hourly * (1 + extra) * 0.1 * (r.night_minutes || 0) / 60;
     add.lateness += hourly * ((r.late_minutes || 0) + (r.undertime_minutes || 0)) / 60;
   }
+  // Absent the whole period means no basic pay; absences never exceed it.
+  if (type === 'monthly') add.absences = count.workdays && count.absent === count.workdays ? add.basic : Math.min(add.absences, add.basic);
   for (const k in add) add[k] = Math.round(add[k]);
   const gross = add.basic + add.overtime + add.premium + add.night - add.absences - add.lateness;
   // The month's contributions are spread over its pay periods, only where there is pay.
@@ -74,6 +86,6 @@ export function payslip({ employee, profile, days, records, paidLeave, holiday, 
   const taxable = Math.max(0, gross - Object.values(employeeShare).reduce((a, b) => a + b, 0));
   const tax = profile.minimum_wage_earner ? 0 : withholding(taxable, freq, rates);
   const deductions = { ...employeeShare, tax };
-  return { ...add, gross, deductions, employer: employerShare, taxable,
+  return { ...add, ...count, gross, deductions, employer: employerShare, taxable,
     net: gross - Object.values(deductions).reduce((a, b) => a + b, 0) };
 }

@@ -56,6 +56,7 @@ $('run-form').onsubmit = async ev => {
     const rows = await call('payruns', { ...current(), preview: true });
     $('run-preview').replaceChildren(...rows.map(r => item(
       `${r.name} · ${r.employee_no}: ${r.days} day(s) to pay${r.already ? `, ${r.already} already paid (left out)` : ''}` +
+      (r.slip?.workdays ? ` · ${r.slip.workdays} workday(s), ${r.slip.absent} absent${r.slip.unrecorded ? `, ${r.slip.unrecorded} NOT RECORDED (paid as present)` : ''}` : '') +
       (r.slip ? ` · gross ${peso(r.slip.gross)} · deductions ${peso(r.slip.gross - r.slip.net)} · net ${peso(r.slip.net)}` : ''))));
     if (!rows.length) $('run-preview').replaceChildren(item('No active employees are in this pay group. Set Pay group under Employees, Employment tab.'));
     $('run-pay').hidden = !rows.some(r => r.days);

@@ -235,3 +235,14 @@ test('the payroll checklist reports what is left to do', async () => {
   assert.equal(s.members, 1);
   assert.equal(s.run.approved, true);
 });
+test('monthly pay is Monday to Friday, less absences', async () => {
+  const { payslip } = await import('../src/compute.js');
+  // Feb 1-7 2027: five weekdays and a weekend. One weekday absent, plus an 'absent' on Saturday that must not count.
+  const slip = payslip({ employee: { pay_type: 'monthly', rate_centavos: 2610000 }, profile: {},
+    days: ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07'],
+    records: new Map([['2027-02-02', { status: 'absent' }], ['2027-02-06', { status: 'absent' }]]), paidLeave: new Set(),
+    holiday: () => '', freq: 'semi', share: 1 });
+  assert.deepEqual([slip.workdays, slip.absent, slip.unrecorded], [5, 1, 4]);
+  assert.equal(slip.absences, 120000); // 26,100 x 12 / 261
+  assert.equal(slip.basic - slip.absences, 1185000);
+});

@@ -6,6 +6,7 @@ function slipCard(s) {
   box.append(el('summary', `${slipRun ? s.name : `${s.from} to ${s.to}`} · net ${peso(s.net)}`));
   const rows = [...LINES.map(([k, label]) => [label, s[k] ?? 0]), ['SSS', s.deductions.sss], ['PhilHealth', s.deductions.philhealth],
     ['Pag-IBIG', s.deductions.pagibig], ['Withholding tax', s.deductions.tax], ...(s.loans ?? []).map(l => [l.name, l.amount]), ['Net pay', s.net]];
+  if (s.workdays) box.append(el('p', `Monday to Friday: ${s.workdays} workday(s), ${s.absent} absent`));
   for (const [label, value] of rows) {
     const row = el('div', '', 'info');
     row.append(el('span', label), el('b', peso(value)));

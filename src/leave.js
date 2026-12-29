@@ -1,9 +1,9 @@
 import { log } from './company.js';
+import { isRest } from './compute.js';
 
 const APPROVERS = ['admin', 'hr', 'approver', 'manager'];
 const day = /^\d{4}-\d\d-\d\d$/;
 const next = d => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
-const weekday = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
 
 // Leave types come from Company Setup ("days paid|unpaid"). Without any, 5 days of service incentive leave.
 async function types(db, company) {
@@ -12,9 +12,9 @@ async function types(db, company) {
     : [{ name: 'Service incentive leave', days: 5, paid: true }];
 }
 // Working days in the range: the employee's rest day is not counted.
-function workdays(from, to, rest) {
+function workdays(from, to, type, rest) {
   const out = [];
-  for (let d = from, i = 0; d <= to && i < 62; d = next(d), i++) if (weekday(d) !== rest) out.push(d);
+  for (let d = from, i = 0; d <= to && i < 62; d = next(d), i++) if (!isRest(d, type, rest)) out.push(d);
   return out;
 }
 
@@ -49,8 +49,8 @@ export async function leaveRoutes(req, db, me, json) {
     if (b.approve) {
       if (await db.prepare('SELECT 1 AS x FROM paid_days WHERE company_id = ? AND employee_id = ? AND work_date BETWEEN ? AND ?')
         .bind(company, r.employee_id, r.from_date, r.to_date).first()) return json({ error: 'Some of these days are already paid' }, 409);
-      const e = await db.prepare('SELECT profile FROM employees WHERE id = ?').bind(r.employee_id).first();
-      const dates = workdays(r.from_date, r.to_date, JSON.parse(e.profile || '{}').rest_day);
+      const e = await db.prepare('SELECT profile, pay_type FROM employees WHERE id = ?').bind(r.employee_id).first();
+      const dates = workdays(r.from_date, r.to_date, e.pay_type, JSON.parse(e.profile || '{}').rest_day);
       queries.push(db.prepare(`INSERT INTO attendance (id, company_id, employee_id, work_date, status, updated_at, changed_by)
         SELECT ? || '_' || value, ?, ?, value, 'leave', ?, ? FROM json_each(?) WHERE true
         ON CONFLICT(id) DO UPDATE SET status = 'leave', late_minutes = 0, ot_minutes = 0, undertime_minutes = 0, night_minutes = 0,
@@ -62,11 +62,11 @@ export async function leaveRoutes(req, db, me, json) {
   }
   const employee = staff && b?.employee_id ? b.employee_id : me.employee_id;
   if (staff && !['admin', 'hr'].includes(me.role) && employee !== me.employee_id) return json({ error: 'Only HR or an admin files for others' }, 403);
-  const e = await db.prepare('SELECT profile FROM employees WHERE id = ? AND company_id = ?').bind(employee ?? '', company).first();
+  const e = await db.prepare('SELECT profile, pay_type FROM employees WHERE id = ? AND company_id = ?').bind(employee ?? '', company).first();
   const type = (await types(db, company)).find(t => t.name === b?.type);
   if (!e || !type || !day.test(b.from) || !day.test(b.to) || b.from > b.to || b.from.slice(0, 4) !== b.to.slice(0, 4))
     return json({ error: 'Choose an employee, leave type and dates within one year' }, 400);
-  const dates = workdays(b.from, b.to, JSON.parse(e.profile || '{}').rest_day);
+  const dates = workdays(b.from, b.to, e.pay_type, JSON.parse(e.profile || '{}').rest_day);
   const clash = await db.prepare(`SELECT 1 AS x FROM leave_requests WHERE company_id = ? AND employee_id = ? AND status IN ('pending','approved')
     AND from_date <= ? AND to_date >= ?`).bind(company, employee, b.to, b.from).first();
   if (clash) return json({ error: 'There is already leave on those dates' }, 409);

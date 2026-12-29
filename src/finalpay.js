@@ -1,4 +1,4 @@
-import { RATES, annualTax } from './compute.js';
+import { RATES, annualTax, workDaysPerYear } from './compute.js';
 import { reportRoutes } from './reports.js';
 
 // A worksheet for a leaving employee. It computes and shows; it pays nothing.
@@ -15,7 +15,7 @@ export async function finalPayRoutes(req, db, me, json) {
   const leaveName = type?.name ?? 'Service incentive leave', entitled = type ? +type.details.split(' ')[0] : 5;
   const used = await db.prepare(`SELECT COALESCE(SUM(days), 0) AS days FROM leave_requests WHERE company_id = ? AND employee_id = ? AND type = ?
     AND status = 'approved' AND substr(from_date, 1, 4) = ?`).bind(company, id, leaveName, year).first();
-  const factor = +profile.work_days_per_year || 313;
+  const factor = workDaysPerYear(e.pay_type, profile);
   const daily = e.pay_type === 'daily' ? e.rate_centavos : e.pay_type === 'hourly' ? e.rate_centavos * 8 : e.rate_centavos * 12 / factor;
   const leaveDays = Math.max(0, entitled - used.days);
   const thirteenth = Math.max(0, Math.round(t.basic_earned / 12) - t.thirteenth);
